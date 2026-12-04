@@ -221,7 +221,7 @@ export function ScanWorkstation() {
           <StageRail stages={stages(status, !!file, a)} />
         </div>
 
-        <div className="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)_340px]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[300px_minmax(0,1fr)_340px]">
           {/* ---------------- input ---------------- */}
           <section className="panel h-fit xl:sticky xl:top-20" aria-label="Image input">
             <PanelTitle icon={<Stethoscope className="size-4 text-primary" />}>Probe input</PanelTitle>

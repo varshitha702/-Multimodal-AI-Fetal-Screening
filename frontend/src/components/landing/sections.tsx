@@ -13,7 +13,7 @@ const STAGES = [
     id: "route",
     icon: ShieldCheck,
     title: "Route",
-    tag: "EfficientNet-B0 · calibrated · heart / head / re-acquire",
+    tag: "EfficientNet-B0 · heart / head / re-acquire",
     body: "First question: what does this image show? A classifier trained on FETAL_PLANES_DB (split by patient) sends thorax views to the heart pipeline, trans-thalamic heads to the head pipeline, and asks for anything else to be re-acquired. The heart threshold was fixed on validation data.",
     metric: "96.8 %",
     metricLabel: "of unseen FOCUS heart images routed to heart · 0.4 % false heart",
@@ -79,7 +79,7 @@ export function Pipeline() {
         </p>
       </div>
       <div
-        className="reveal mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]"
+        className="reveal mt-10 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
       >
@@ -262,7 +262,7 @@ export function MetricsWall() {
   );
 }
 
-const TESTS_TOTAL = 248; // docs/TESTING.md summary table
+const TESTS_TOTAL = 246; // docs/TESTING.md summary table: 219 Python + 3 smoke + 24 browser end-to-end
 
 const DATASETS = [
   { name: "FOCUS", what: "Four-chamber heart ultrasound, heart + thorax ellipses", n: "300 images · 215 patients", role: "Heart + CTR" },
