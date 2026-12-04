@@ -15,8 +15,8 @@ E14 PASS  544_HC.png with GA 20+0: routed to HEAD, plane check PASS, centile 42n
 E15 PASS  544_HC.png: HC shown as HC ± TTA SD (170.9 ± 1.6mm), reliability OK
 E16 PASS  head viewport switches to the TTA uncertainty map
 E17 PASS  summary from a head image alone: Routine; heart rate and heart ultrasound listed as not assessed
-E18 PASS  Normal CTG example (held-out test) -> NORMAL; summary Routine, heart rate now assessed
-E19 PASS  Pathological CTG -> summary Urgent review (R1 lit, session tray updated, printed report)
+E18 PASS  CTG page: one-recording explainer, 6 neutral samples (no labels on the buttons); Sample B -> NORMAL, doctors' label revealed only after classifying; summary Routine, heart rate assessed
+E19 PASS  Sample C -> PATHOLOGICAL (doctors agree) -> summary Urgent review (R1 lit, session tray, printed report)
 E20 PASS  out-of-range CTG input (LB 400 bpm) rejected in the form
 E21 PASS  heart image + Normal CTG: Fetal health summary Routine, Heart section first with the CTR, HC centile listed as not assessed
 E22 PASS  794_HC.png: head route, 'Low: re-scan' reliability shown

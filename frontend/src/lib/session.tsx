@@ -25,9 +25,16 @@ export interface ScanState {
   result: AnalyzeResponse | null;
 }
 
+export interface CtgSample {
+  name: string; // neutral name shown to the user, e.g. "Sample B"
+  record: string; // UCI record id, e.g. "CTG0908"
+  expertLabel: string; // doctors' label, revealed only after classification
+}
+
 export interface CtgState {
   values: Record<string, string>;
   loaded: string | null;
+  sample: CtgSample | null;
   result: CtgPrediction | null;
 }
 
@@ -50,7 +57,7 @@ const EMPTY_SCAN: ScanState = {
   analysis: "auto",
   result: null,
 };
-const EMPTY_CTG: CtgState = { values: {}, loaded: null, result: null };
+const EMPTY_CTG: CtgState = { values: {}, loaded: null, sample: null, result: null };
 
 const SessionContext = createContext<Session | null>(null);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, AlertCircle, ArrowRight, FlaskConical, HeartPulse, Loader2, TrendingDown, Waves } from "lucide-react";
+import { Activity, AlertCircle, ArrowRight, CheckCircle2, FlaskConical, HeartPulse, Info, Loader2, TrendingDown, Waves, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -66,6 +66,11 @@ const GROUPS: { title: string; icon: React.ElementType; blurb: string; fields: F
 ];
 const FIELDS = GROUPS.flatMap((g) => g.fields);
 const ORDER = ["LB", "AC", "FM", "UC", "DL", "DS", "DP", "ASTV", "MSTV", "ALTV", "MLTV", "Width", "Min", "Max", "Nmax", "Nzeros", "Mode", "Mean", "Median", "Variance", "Tendency"];
+
+// Neutral names in a fixed, mixed order, so the button never gives away the answer. The doctors' label of each
+// held-out recording is shown only after the model has classified it.
+const SAMPLE_ORDER = ["CTG0349", "CTG0908", "CTG1955", "CTG0162", "CTG0774", "CTG0286"];
+const SAMPLE_NAMES = ["A", "B", "C", "D", "E", "F"];
 
 const CLASS_COLOR: Record<CtgClass, string> = {
   Normal: "hsl(var(--ok))",
@@ -163,12 +168,14 @@ export function CtgLab() {
   const invalidOrdered = ORDER.filter((n) => invalid.includes(n));
   const touched = Object.keys(values).length > 0;
 
-  function loadExample(label: CtgClass) {
-    const ex = examples.find((e) => e.label === label);
-    if (!ex) return;
+  const samples = SAMPLE_ORDER.map((rec, i) => ({ name: `Sample ${SAMPLE_NAMES[i]}`, ex: examples.find((e) => e.record === rec) }))
+    .filter((s): s is { name: string; ex: CtgExample } => !!s.ex);
+
+  function loadSample(name: string, ex: CtgExample) {
     setCtg({
       values: Object.fromEntries(FIELDS.map((f) => [f.name, String(ex.features[f.name])])),
-      loaded: `${ex.record} (expert label: ${ex.label}, held-out test record)`,
+      loaded: `${name} = UCI record ${ex.record} (held-out test patient)`,
+      sample: { name, record: ex.record, expertLabel: ex.label },
       result: null,
     });
     setError(null);
@@ -192,26 +199,39 @@ export function CtgLab() {
     <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]" data-testid="ctg-panel">
       {/* ------------ input bench ------------ */}
       <section className="space-y-4" aria-label="CTG features">
+        <div className="flex gap-3 rounded-xl border border-primary/30 bg-primary/[0.05] p-4 text-sm" data-testid="ctg-explainer">
+          <Info className="mt-0.5 size-4 shrink-0 text-primary" />
+          <p>
+            <span className="font-medium">A separate test from the ultrasound image.</span>{" "}
+            <span className="text-muted-foreground">
+              A CTG records the baby&apos;s heart rate over 20–60 minutes. <strong className="text-foreground">One recording gives one
+              verdict</strong> (Normal, Suspect or Pathological); you never choose it. We have no CTG machine, so load one
+              recording of a past patient below (or type its 21 measured values) and let the model classify it.
+            </span>
+          </p>
+        </div>
         <div className="panel p-4">
           <div className="flex flex-wrap items-center gap-3">
             <FlaskConical className="size-4 text-primary" />
-            <span className="text-sm">Load example from the held-out test set:</span>
-            <div className="flex gap-2">
-              {(["Normal", "Suspect", "Pathological"] as CtgClass[]).map((c) => (
+            <span className="text-sm">Load one recording (held-out test patients, label hidden until classified):</span>
+            <div className="flex flex-wrap gap-2" data-testid="ctg-samples">
+              {samples.map(({ name, ex }) => (
                 <button
-                  key={c}
+                  key={ex.record}
                   type="button"
-                  onClick={() => loadExample(c)}
-                  disabled={!examples.some((e) => e.label === c)}
-                  className="rounded-md border px-3 py-1.5 text-xs font-medium transition-colors hover:border-primary/60 disabled:opacity-40"
-                  style={{ boxShadow: `inset 3px 0 0 ${CLASS_COLOR[c]}` }}
+                  onClick={() => loadSample(name, ex)}
+                  aria-pressed={ctg.sample?.record === ex.record}
+                  className={cn(
+                    "rounded-md border px-3 py-1.5 text-xs font-medium transition-colors hover:border-primary/60",
+                    ctg.sample?.record === ex.record && "border-primary bg-primary/10 text-primary",
+                  )}
                 >
-                  {c}
+                  {name}
                 </button>
               ))}
             </div>
           </div>
-          {loaded && <p className="mt-2 font-mono text-[11px] text-muted-foreground">Loaded record {loaded}.</p>}
+          {loaded && <p className="mt-2 font-mono text-[11px] text-muted-foreground">Loaded {loaded}.</p>}
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
@@ -238,7 +258,7 @@ export function CtgLab() {
                           aria-invalid={bad}
                           placeholder={f.label}
                           value={values[f.name] ?? ""}
-                          onChange={(e) => setCtg({ values: { ...values, [f.name]: e.target.value }, loaded: null })}
+                          onChange={(e) => setCtg({ values: { ...values, [f.name]: e.target.value }, loaded: null, sample: null })}
                         />
                       </label>
                     );
@@ -282,6 +302,21 @@ export function CtgLab() {
               <p className="font-mono text-xs text-muted-foreground">
                 p = {(result.probabilities[result.predicted_class] * 100).toFixed(1)}% · {result.model_version}
               </p>
+              {ctg.sample && (
+                <div
+                  className={cn(
+                    "mt-4 flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm",
+                    ctg.sample.expertLabel === result.predicted_class ? "border-ok/40 bg-ok/[0.06]" : "border-warn/50 bg-warn/[0.06]",
+                  )}
+                  data-testid="ctg-expert-check"
+                >
+                  {ctg.sample.expertLabel === result.predicted_class ? <CheckCircle2 className="size-4 text-ok" /> : <XCircle className="size-4 text-warn" />}
+                  <span>
+                    {ctg.sample.name}: model says <strong>{result.predicted_class}</strong> · doctors said{" "}
+                    <strong>{ctg.sample.expertLabel}</strong>
+                  </span>
+                </div>
+              )}
               <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
                 {(Object.entries(result.probabilities) as [CtgClass, number][]).map(([c, p]) => (
                   <div key={c} className="rounded-lg border p-2">
@@ -303,8 +338,9 @@ export function CtgLab() {
             <p className="readout">Result</p>
             <p className="mt-3 font-display text-xl font-semibold">Waiting for a CTG record</p>
             <p className="mt-2 text-sm text-muted-foreground">
-              Load a held-out example or enter the 21 SisPorto features of a record, then classify. The model returns
-              Normal, Suspect or Pathological with the features that drove the decision.
+              Load one recording (or enter its 21 SisPorto values), then classify. The model returns one verdict for that
+              recording, Normal, Suspect or Pathological, with the features that drove it; the doctors&apos; label is then
+              shown for comparison.
             </p>
             <svg viewBox="0 0 300 60" className="mt-6 w-full text-primary/60" aria-hidden>
               <path d="M0 30 H80 l8 -3 l6 3 h14 l6 -18 l8 36 l7 -26 l5 8 h40 H300" fill="none" stroke="currentColor" strokeWidth="1.5" className="animate-ecg" />
@@ -316,7 +352,7 @@ export function CtgLab() {
             <span className="readout block">Fetal health summary</span>
             <span className="font-display font-semibold">{summary ? `Current level: ${summary.level}` : "Open the Fetal health summary"}</span>
             <span className="block text-xs text-muted-foreground">
-              Ultrasound: {scan.result ? "analysed" : "not yet"} · CTG: {result ? result.predicted_class : "not yet"}
+              Ultrasound: {scan.result ? "analysed" : "not yet"} · CTG: {result ? `${ctg.sample ? `${ctg.sample.name}, ` : ""}${result.predicted_class}` : "not yet"}
             </span>
           </span>
           <ArrowRight className="size-4 text-primary transition-transform group-hover:translate-x-1" />
