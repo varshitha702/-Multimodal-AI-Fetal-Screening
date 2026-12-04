@@ -25,7 +25,7 @@ from backend.app.services.ctg_service import CTGService
 from backend.app.services.heart_service import HeartService
 from backend.app.services.model_service import ModelService
 
-log = logging.getLogger("fetalai.api")
+log = logging.getLogger("carmentaai.api")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

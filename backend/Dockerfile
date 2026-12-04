@@ -1,14 +1,14 @@
-# FetalAI backend (CPU inference). Build from the repository root:
+# CarmentaAI backend (CPU inference). Build from the repository root:
 #   docker compose build backend
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    FETALAI_CHECKPOINT_PATH=/models/hc18_unet_best.pth \
-    FETALAI_PLANE_CHECKPOINT_PATH=/models/plane_classifier_best.pth \
-    FETALAI_HEART_CHECKPOINT_PATH=/models/heart_unet_best.pth \
-    FETALAI_DEVICE=cpu
+    CARMENTAAI_CHECKPOINT_PATH=/models/hc18_unet_best.pth \
+    CARMENTAAI_PLANE_CHECKPOINT_PATH=/models/plane_classifier_best.pth \
+    CARMENTAAI_HEART_CHECKPOINT_PATH=/models/heart_unet_best.pth \
+    CARMENTAAI_DEVICE=cpu
 
 WORKDIR /app
 

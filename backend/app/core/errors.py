@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-log = logging.getLogger("fetalai.errors")
+log = logging.getLogger("carmentaai.errors")
 
 
 class APIError(Exception):

@@ -1,4 +1,4 @@
-"""Application settings, read from environment variables (prefix ``FETALAI_``) or a ``.env`` file."""
+"""Application settings, read from environment variables (prefix ``CARMENTAAI_``) or a ``.env`` file."""
 from __future__ import annotations
 
 from functools import lru_cache
@@ -11,9 +11,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="FETALAI_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="CARMENTAAI_", env_file=".env", extra="ignore")
 
-    app_name: str = "FetalAI API"
+    app_name: str = "CarmentaAI API"
     version: str = "1.0.0"
     checkpoint_path: Path = REPO_ROOT / "outputs" / "hc18_unet_best.pth"
     # Standard-plane quality gate (FETAL_PLANES_DB classifier). If the file is missing the API still works and

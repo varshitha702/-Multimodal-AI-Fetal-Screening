@@ -1,4 +1,4 @@
-# FetalAI: backend (FastAPI, CPU) + frontend (Next.js).
+# CarmentaAI: backend (FastAPI, CPU) + frontend (Next.js).
 # Prerequisites: the trained checkpoints outputs/hc18_unet_best.pth (python -m ml.train) and
 # outputs/plane_classifier_best.pth (python -m ml.train_planes) and outputs/heart_unet_best.pth
 # (python -m ml.train_heart).
@@ -16,7 +16,7 @@ services:
       - ./outputs/plane_classifier_best.pth:/models/plane_classifier_best.pth:ro
       - ./outputs/heart_unet_best.pth:/models/heart_unet_best.pth:ro
     environment:
-      FETALAI_CORS_ORIGINS: '["http://localhost:3000","http://127.0.0.1:3000"]'
+      CARMENTAAI_CORS_ORIGINS: '["http://localhost:3000","http://127.0.0.1:3000"]'
     restart: unless-stopped
 
   frontend:
