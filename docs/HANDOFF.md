@@ -1,288 +1,276 @@
-# HANDOFF: FetalAI Phase 1 + brief-2 features (for rewriting the report and slides)
+# HANDOFF: FetalAI, Fetal Heart & Health Screening (brief 3, heart first)
 
-State on **13 Nov 2026** (feature freeze 13 Nov, 8 PM), for the review on **14 Nov 2026**. Every number below
-was produced by code in this repository; the source file is given for each. Nothing here is a placeholder.
+State on **4 Dec 2026**, after the guide's change request ("first identify what the image shows, lead with the
+heart and overall fetal health, keep the head as one part"). For rewriting the report, the slides, the IEEE paper
+and the patent. Every number below was produced by code in this repository; the source file is given for each.
+Paper-ready figures: [`paper_figures/`](paper_figures/); all result tables with sources:
+[`paper_tables.md`](paper_tables.md).
 
-> Academic research prototype, **not a medical device**. This sentence must stay in the report, slides and UI.
+> Academic research prototype, **not a medical device**. This sentence must stay in the report, slides, paper and
+> UI. The repository must stay **private** (patent pending).
 
 ## 1. One-paragraph summary
 
-FetalAI is a multimodal fetal screening prototype:
-- **Plane check:** a calibrated EfficientNet-B0 classifier confirms that an ultrasound image is the standard
-  **trans-thalamic plane** before anything is measured.
-- **HC measurement:** a U-Net trained on HC18 segments the fetal head, an ellipse is fitted, and HC is
-  reported in millimetres with an **uncertainty (HC ± SD from test-time augmentation)** and a "re-scan" flag.
-- **Growth context:** the HC is placed on the INTERGROWTH-21st growth standard when the gestational age is
-  given.
-- **CTG:** a CTG record is classified as Normal / Suspect / Pathological by XGBoost, with SHAP explanations.
-- **Summary:** all of this feeds a rule-based **screening summary** (Routine / Review recommended / Urgent
-  review).
+FetalAI is a heart-first fetal health screening prototype:
+- **Routing ("what is this image?"):** a calibrated EfficientNet-B0 plane classifier decides whether an ultrasound
+  image is a **heart** view (thorax / four-chamber), a **head** view (trans-thalamic) or neither (**re-acquire**).
+- **Heart:** a two-channel U-Net trained on **FOCUS** segments the fetal heart and thorax; ellipses are fitted and
+  the **cardiothoracic ratio (CTR)** is reported with ± SD from test-time augmentation and a re-scan flag.
+- **Head (one part):** the trans-thalamic plane gate, an HC18 U-Net, **HC in mm** ± SD and its
+  **INTERGROWTH-21st centile**.
+- **Fetal heart rate:** a CTG recording is classified Normal / Suspect / Pathological by XGBoost with SHAP reasons.
+- **Fetal health summary:** documented rules R1–R9, organised **Heart → Growth → Image quality**.
 
 Held-out results:
-- HC: Dice **0.973**, HC MAE **2.18 mm**.
-- Plane classifier: accuracy **94.0 %**, calibration error 0.035 → **0.014**.
-- Uncertainty: the SD correlates with the real HC error at Spearman **0.27**.
+- Heart (FOCUS test, n = 50): Dice heart **0.920**, thorax **0.948**; P_CTR **91.1 %** (published U-Net 90.2 %);
+  CTR MAE **0.038**.
+- Routing: **96.8 %** of FOCUS images unseen by the router go to heart; **0.4 %** of non-thorax images do.
+- Head: Dice **0.973**, HC MAE **2.18 mm**. Plane classifier: accuracy **94.0 %**, ECE 0.035 → **0.014**.
 - CTG: macro-F1 **0.963**, pathological recall **27/27**.
 
-The weak spots are reported, not hidden:
-- The plane gate accepts only **60 %** of HC18 images (domain shift, early gestation).
-- The uncertainty signal is modest.
-- The ultrasound and CTG data come from **different patients**, so the fusion is illustrative.
-
-An earlier version reported "Dice 1.0"; we found that number was invalid, fixed the cause and documented it.
+The weak spots are reported, not hidden: CTR agreement is moderate (r 0.54, a +0.027 bias on test that validation
+did not show); there is **no reference range** for the CTR, so it is never labelled abnormal; FETAL_PLANES_DB has no
+cardiac-view labels, so another thorax view can reach the heart pipeline; the head gate accepts only 60 % of HC18
+images; the four datasets come from **different patients**, so the summary is illustrative.
 
 ## 2. What makes FetalAI different (with evidence)
 
-Commercial ultrasound machines already measure HC automatically. FetalAI adds three things around that
-measurement, and each claim below is backed by a held-out evaluation in this repository:
+1. **It identifies the image before it measures anything.** Heart, head or re-acquire, decided by a calibrated
+   classifier with thresholds fixed on validation, with an explicit user override. *Evidence:* 96.8 % of unseen
+   FOCUS heart images routed to heart, 0.4 % false heart among 4,611 non-thorax images, 95.6 % of trans-thalamic
+   images routed to head. `outputs/routing_metrics.json`, ADR-0010.
+2. **Heart first, measured the way the dataset defines it.** CTR = heart minor axis / thorax minor axis (FOCUS),
+   from ellipses fitted to a two-channel segmentation; on par with the published FOCUS U-Net (Dice 0.920 vs 0.891,
+   P_CTR 91.1 % vs 90.2 %). No invented reference range. `outputs/heart_test_metrics.json`.
+3. **It says how much to trust each measurement.** 8 test-time-augmented passes give CTR ± SD or HC ± SD, an
+   uncertainty map and a re-scan flag with validation thresholds. *Evidence:* flagged CTR MAE 0.068 vs 0.029
+   (catches the worst heart failure); flagged HC MAE 3.68 vs 1.99 mm. The CTR SD itself does not track the
+   per-image error (ρ 0.08, n.s.); the HC SD only modestly (ρ 0.27). `outputs/*uncertainty_metrics.json`.
+4. **One explained fetal health summary, heart first.** The heart is seen twice, size (CTR) and rhythm (CTG with
+   SHAP); rules R1–R9, a pathological CTG always escalates, missing inputs are listed, never assumed normal; every
+   rule unit-tested (F01–F24). ADR-0011.
 
-1. **It checks the scan plane before it measures.** HC is only defined on the trans-thalamic plane; FetalAI
-   classifies the plane first and withholds the HC (with a plain "please re-acquire" message and an explicit
-   override) when the plane is not confirmed. *Evidence:* official FETAL_PLANES_DB test set (5,271 images,
-   unseen patients): plane accuracy 94.0 %, 95.7 % of trans-thalamic images accepted, 99.8 % of non-brain images
-   rejected; probabilities temperature-calibrated (ECE 0.035 → 0.014). `outputs/plane_metrics.json`, ADR-0006.
-2. **It says how much to trust each measurement.** Eight test-time-augmented passes give HC ± SD, an
-   uncertainty map and a "low reliability, re-scan" flag with thresholds chosen on validation data.
-   *Evidence:* HC18 test split (n = 151): SD vs actual error Spearman ρ 0.27 (95 % CI 0.11–0.41); flagged images
-   have MAE 3.68 mm vs 1.99 mm for the rest. `outputs/uncertainty_metrics.json`, ADR-0007.
-3. **It combines two modalities into one explained summary.** A CTG classifier with per-prediction SHAP
-   factors and a documented rule set (a pathological CTG always escalates; missing inputs are listed, never
-   assumed normal). *Evidence:* UCI CTG test split (n = 321): XGBoost macro-F1 0.963, pathological recall 27/27;
-   every rule has a unit test (F01–F14). `outputs/ctg_metrics.json`, ADR-0008.
-
-Underneath, the HC measurement itself is validated (test MAE 2.18 mm; the geometry code reproduces the
-reference HC to 0.009 mm) and placed on a verified growth standard (all 189 INTERGROWTH-21st table cells within
-0.06 mm). What we do **not** claim: clinical validation, a calibrated combined risk, or performance on other
-hospitals' machines (see §9).
+What we do **not** claim: clinical validation, a CTR reference range, a calibrated combined risk, four-chamber
+specificity, or performance on other hospitals' machines (see §9).
 
 ## 3. Final architecture and stack
 
 ```text
-Browser ── Next.js 15.5 + TypeScript + Tailwind + shadcn/ui (frontend/, :3000)
-              │  POST /predict (multipart), /plane-check, /ctg/predict, /screening/summary (JSON);
+Browser ── Next.js 15.5 + TypeScript + Tailwind (frontend/, :3000): Overview, Ultrasound, Heart rate,
+              │  Health summary, Evidence
+              │  POST /analyze (multipart, analysis=auto|heart|head), /heart/predict, /predict, /plane-check,
+              │       /ctg/predict, /health-summary (alias /screening/summary)
               │  GET /health, /model-info, /ctg/examples, /reference/hc-centiles
               ▼
          FastAPI + Pydantic v2 + Uvicorn (backend/app, :8000)
-         api/ (routes, ctg_routes, deps) · core/ · schemas/ · services/ (model_service, ctg_service, image_service)
-              │
-              ├─► ml/planes.PlaneClassifier  (EfficientNet-B0, 2 heads, temperature-scaled)  ── plane gate
-              ├─► ml/inference.Segmenter     (U-Net) ─► ml/geometry (ellipse, HC) ─► ml/intergrowth (centile)
-              ├─► ml/uncertainty.tta_predict (8 augmented passes of the same U-Net)
-              ├─► ml/ctg.CTGModel            (XGBoost Booster + SHAP TreeExplainer)
-              └─► ml/fusion.summarize        (rules R1–R6)
-Streamlit dashboard (dashboard/) ──► same ml/inference.Segmenter
-Offline: ml/masks → split → train → evaluate · ml/train_planes → evaluate_planes · ml/evaluate_uncertainty ·
-         ml/train_ctg
+              ├─► ml/planes.PlaneClassifier + ml/routing.route   ── heart / head / re-acquire
+              ├─► ml/heart.HeartSegmenter (2-channel U-Net) ─► ellipses ─► CTR, CTAR; ml/heart.heart_tta
+              ├─► ml/inference.Segmenter (head U-Net) ─► ml/geometry (HC) ─► ml/intergrowth (centile); TTA
+              ├─► ml/ctg.CTGModel (XGBoost Booster + SHAP TreeExplainer)
+              └─► ml/fusion.summarize (rules R1–R9, sections Heart → Growth → Image quality)
+Offline: ml/focus → train_heart → evaluate_heart, evaluate_heart_uncertainty · ml/evaluate_routing ·
+         HC18 (masks → split → train → evaluate) · train_planes → evaluate_planes · evaluate_uncertainty · train_ctg
+Paper:   scripts/make_paper_figures.py → docs/paper_figures/ · scripts/make_paper_tables.py → docs/paper_tables.md
 ```
 
-Diagrams (architecture, flowchart, UML use-case / class / two sequence diagrams, DFD 0 and 1; these 8 plus the
-README diagram all render, checked with `scripts/check_mermaid.py`): [`ARCHITECTURE.md`](ARCHITECTURE.md). Decisions:
-[`adr/`](adr/) (9 ADRs).
+Diagrams (architecture, routing, heart pipeline, flowchart, UML use-case / class / two sequence diagrams, DFD 0
+and 1; all 10 plus the README diagram render, checked with `scripts/check_mermaid.py`):
+[`ARCHITECTURE.md`](ARCHITECTURE.md). Decisions: [`adr/`](adr/) (11 ADRs; 0010 heart-first routing and CTR, 0011
+Fetal health summary).
 
 | Part | Technology |
 |---|---|
-| Segmentation | U-Net, 4 levels, 32 base channels, 7,762,465 parameters, 256 × 256 grayscale input |
-| Plane gate | torchvision EfficientNet-B0 (ImageNet), plane head (6) + brain sub-plane head (4), 320 × 320 input |
-| CTG | XGBoost 2.1 (`multi:softprob`), SHAP TreeExplainer (0.51 locally, 0.49 in the Docker image); scikit-learn for the baselines |
+| Heart segmentation | U-Net (base 32, 7,762,498 parameters), 2 sigmoid channels (heart, thorax), 384 × 384 input |
+| Head segmentation | Same U-Net with 1 channel, 256 × 256 input |
+| Routing and plane gate | torchvision EfficientNet-B0 (ImageNet), plane head (6) + brain sub-plane head (4), 320 × 320, temperature-scaled |
+| CTG | XGBoost 2.1, SHAP TreeExplainer; scikit-learn baselines |
 | Training | PyTorch 2.5.1 + CUDA 12.1, AMP, NVIDIA RTX 4050 Laptop 6 GB |
-| Backend | FastAPI, Pydantic 2, pydantic-settings, Uvicorn |
-| Deployment | Docker Compose (python:3.11-slim + CPU torch; node:22-alpine) |
-| Frontend | Next.js 15.5.29, React 19.2.9, TypeScript, Tailwind 3.4, shadcn/ui, lucide, next-themes; 5 pages, "Sonography Console" design (ADR-0009) |
-| Tests / CI | pytest 9, FastAPI TestClient, `node --test`, Playwright + Chrome, ruff, GitHub Actions |
+| Backend / frontend | FastAPI, Pydantic 2 / Next.js 15.5.29, React 19.2.9, Tailwind 3.4 |
+| Deployment | Docker Compose (python:3.11-slim + CPU torch; node:22-alpine); one-click Windows launcher + demo bundle |
+| Tests / CI | pytest, FastAPI TestClient, `node --test`, Playwright + Chrome, ruff, GitHub Actions |
 
 ## 4. Real metrics
 
-### 4.1 HC segmentation and measurement (Phase 1; `outputs/test_metrics.json`, `docs/MODEL_CARD.md`)
+### 4.1 Fetal heart (brief 3; `outputs/heart_test_metrics.json`, `docs/MODEL_CARD.md`)
 
-HC18 training set: 999 labelled images in **806 examination groups**; split 70/15/15 by group, seed 42:
-train 696 / val 152 / test 151 images. Training: 65 epochs, 11.4 min, best validation Dice 0.9760 (epoch 50).
+FOCUS (Zenodo 14597550, CC BY 4.0): 300 four-chamber images. Every image is a pixel-identical FETAL_PLANES_DB
+"Fetal thorax" image → real patient IDs (215 patients). Duplicates removed (one was in both official train and
+test); split train 196 / val 50 / test 50 (official test set unchanged), no patient in two splits
+(`data/splits/focus_split.csv`). Training: 113 epochs, 20.3 min, best epoch 88, val Dice heart 0.916 / thorax 0.938.
 
-| Held-out test, n = 151 | Value |
-|---|---|
-| Dice | 0.973 ± 0.028 (median 0.979, min 0.731) |
-| IoU | 0.948 ± 0.046 |
-| HC mean absolute error | **2.18 mm** (1.48 % of HC) |
-| HC bias, Bland–Altman 95 % limits | −0.10 mm, −5.89 to +5.69 mm |
-| Absolute HC error P50 / P90 / P95 | 1.80 / 4.66 / 5.93 mm |
-| Ellipse-fit failures | 0 / 151 |
+| FOCUS test, n = 50 | This work | Published U-Net |
+|---|---|---|
+| Dice heart / thorax | **0.920** ± 0.031 / **0.948** ± 0.040 | 0.891 / 0.940 |
+| HD95 heart / thorax (px, mean; median) | 19.5 (16.2) / 40.6 (23.0) | 25.6 / 32.7 |
+| P_CTR | **91.1 %** | 90.2 % |
+| CTR MAE (95 % CI), bias, Bland–Altman limits | 0.038 (0.026–0.053), +0.027, −0.082 to +0.137 | — |
+| CTR Pearson r; CTAR MAE | 0.536; 0.025 | — |
+| TTA: flagged 7/50, MAE flagged vs unflagged | 0.068 vs 0.029 (worst case `testing/044` flagged) | — |
 
-Geometry check: the ellipse + Ramanujan code reproduces the CSV HC from the reference annotations with MAE
-**0.009 mm**. INTERGROWTH-21st: all **189** official table cells reproduced within **0.06 mm**.
+Measurement check: fitting ellipses to the reference masks reproduces the annotated CTR within 0.0013 (mean).
 
-### 4.2 Feature A: standard-plane quality gate (`outputs/plane_metrics.json`)
+### 4.2 Routing (`outputs/routing_metrics.json`, `outputs/routing_calibration.json`)
 
-FETAL_PLANES_DB (Burgos-Artizzu et al., *Sci Rep* 2020): 12,400 images, 1,792 patients. Official test set kept
-untouched (5,271 images, 896 patients); official train set split by patient into train 6,091 / val 1,038.
-320 px chosen over 224 px on the **validation** score (0.869 vs 0.860). Training 16.5 min.
+Heart threshold P(thorax) ≥ **0.9236**, chosen on the plane model's validation split (thorax recall 95.2 %,
+non-thorax to heart 0.5 %). Head = existing TT gate (P ≥ 0.138).
 
-| Official test set | Value |
-|---|---|
-| Plane accuracy / macro-F1 (6 classes) | **94.0 %** / 0.934 (dataset paper's best CNN: 6.2 % top-1 error) |
-| Brain sub-plane accuracy / macro-F1 (TT, TC, TV, other) | 82.7 % / 0.721 |
-| ECE before → after temperature scaling | plane 0.035 → **0.014**; sub-plane 0.120 → 0.033 |
-| Gate threshold (P(TT) ≥ 0.138, rule: validation TT recall ≥ 95 %) | TT accepted **95.7 %**; non-brain rejected **99.8 %**; neighbouring brain planes rejected only 42–78 % |
-| **HC18 images accepted** (all 1,334) | **60.3 %**; HC < 100 mm (≈ ≤ 16 weeks): 31.5 %; HC ≥ 250 mm: 94.6 % |
-| Added latency | 31 ms CPU / 61 ms GPU per image |
-
-### 4.3 Feature B: measurement uncertainty (`outputs/uncertainty_metrics.json`)
-
-8 passes (flip, zoom 0.9/1.1, gamma 0.8/1.25, flip + zoom), each undone before combining. Thresholds fixed on
-**validation** (90th percentile): CV 1.05 %, disagreement 0.100. The single-pass HC stays the reported value
-(lower validation MAE: 1.843 vs 1.861 mm).
-
-| HC18 held-out test, n = 151 | Value |
-|---|---|
-| Spearman ρ(HC SD, \|HC error\|) | **0.27** (95 % CI 0.11–0.41, p < 0.001) |
-| Spearman ρ(disagreement, \|HC error\|) | 0.15 (CI −0.02 to 0.31): not significant |
-| Flagged "low reliability" | 17 / 151 (11 %); MAE flagged **3.68 mm** vs unflagged **1.99 mm** |
-| Largest 10 % errors that were flagged | 6 / 16 |
-| Round trip, Docker CPU backend | 0.23 s without TTA, **1.0 s** with TTA |
-
-### 4.4 Feature C: CTG classifier and screening summary (`outputs/ctg_metrics.json`)
-
-UCI Cardiotocography (Ayres-de-Campos et al., 2000): 2,126 records (Normal 1,655 / Suspect 295 / Pathological
-176); 70/15/15 stratified split with duplicate records kept together (train 1,488 / val 317 / test 321);
-class weights from train only; hyper-parameters fixed in advance.
-
-| Held-out test, n = 321 | Macro-F1 (95 % CI) | ROC-AUC | Pathological recall |
+| Held-out images | heart | head | re-acquire |
 |---|---|---|---|
-| **XGBoost (deployed)** | **0.963** (0.936–0.986) | 0.987 | **27/27** (Wilson CI 0.875–1.000) |
-| Random forest | 0.910 | 0.988 | 0.963 |
-| Logistic regression | 0.778 | 0.960 | 0.889 |
+| FOCUS unseen by the plane model (n = 123) | **96.8 %** | 0 | 4 |
+| FETAL_PLANES_DB test, Fetal thorax (n = 660) | 84.9 % | 0 | 100 |
+| FETAL_PLANES_DB test, trans-thalamic (n = 765) | 0 | **95.6 %** | 34 |
+| FETAL_PLANES_DB test, non-thorax (n = 4,611) | **0.4 %** | 1,011 | 3,581 |
+| HC18 test split (n = 151) | 1 | 58.3 % | 62 |
 
-XGBoost validation macro-F1 was 0.918 (the test figure may be optimistic); Suspect is the weakest class (recall
-0.884). SHAP: Median, ASTV, ALTV and Mean FHR drive "Pathological". About 30 ms per record (Docker CPU).
-Screening summary rules R1–R6 are in `ml/fusion.py` and `docs/MODEL_CARD.md`.
+37 of the 50 FOCUS test images were training images of the plane classifier, so routing is reported on unseen
+FOCUS images only.
+
+### 4.3 Head (Phase 1; `outputs/test_metrics.json`)
+
+HC18: 999 images, 806 examination groups, split 696 / 152 / 151 by group. Test: Dice **0.973** ± 0.028, IoU
+0.948, HC MAE **2.18 mm** (1.48 %), bias −0.10 mm, limits −5.89 to +5.69 mm, 0 ellipse-fit failures. Geometry
+check 0.009 mm; INTERGROWTH-21st: all 189 table cells within 0.06 mm.
+
+### 4.4 Plane classifier and TT gate (`outputs/plane_metrics.json`)
+
+Official FETAL_PLANES_DB test (5,271 images, 896 patients): accuracy **94.0 %**, macro-F1 0.934; sub-plane 82.7 %;
+ECE 0.035 → **0.014**; TT accepted 95.7 %, non-brain rejected 99.8 %; HC18 accepted 60.3 % (31.5 % below HC 100 mm).
+
+### 4.5 Measurement uncertainty (`outputs/uncertainty_metrics.json`, `outputs/heart_uncertainty_metrics.json`)
+
+| | Heart (CTR), n = 50 | Head (HC), n = 151 |
+|---|---|---|
+| Primary value (validation MAE) | TTA mean (0.0323 vs 0.0328) | single pass |
+| Spearman ρ SD vs error | 0.08 (CI −0.24 to 0.38), n.s. | **0.27** (CI 0.11–0.41) |
+| Flagged; MAE flagged vs unflagged | 7 (14 %); 0.068 vs 0.029 | 17 (11 %); 3.68 vs 1.99 mm |
+
+### 4.6 CTG (`outputs/ctg_metrics.json`)
+
+UCI Cardiotocography: 2,126 records, split 1,488 / 317 / 321 with duplicates kept together. Test: XGBoost
+macro-F1 **0.963** (0.935–0.986), ROC-AUC 0.987, pathological recall **27/27**; random forest 0.910; logistic
+regression 0.778. Suspect is the weakest class (recall 0.884).
 
 ## 5. Test counts (`docs/TESTING.md`)
 
 | Suite | Cases | Result |
 |---|---|---|
-| Backend API, T01–T45 | 62 | 62 pass |
+| Backend API, T01–T61 | 83 | 83 pass |
 | ML unit/integration, U01–U32 | 32 | 32 pass |
+| Fetal heart, H01–H20 | 20 | 20 pass |
+| Routing, R01–R07 | 7 | 7 pass |
 | Plane gate, P01–P13 | 13 | 13 pass |
 | TTA uncertainty, Q01–Q09 | 14 | 14 pass |
 | CTG, C01–C08 | 8 | 8 pass |
-| Screening summary rules, F01–F14 | 16 | 16 pass |
+| Fetal health summary rules, F01–F24 | 28 | 28 pass |
 | INTERGROWTH-21st, G01–G08 | 14 | 14 pass |
 | Frontend smoke, S1–S3 | 3 | 3 pass |
-| End-to-end UI in Chrome with the real models, E01–E21 | 21 | 21 pass |
-| **Total** | **183** | **183 pass, 0 fail** |
+| End-to-end UI in Chrome with the real models, E01–E24 | 24 | 24 pass |
+| **Total** | **246** | **246 pass, 0 fail** |
 
-Local Python run: **159 passed** (`docs/evidence/pytest_run.txt`). GitHub Actions CI on PR #14: Python job
-**153 passed, 6 skipped** (the 6 need the raw HC18 / CTG data or the trained segmentation checkpoint, which are
-not in the repository); ruff clean; frontend lint + build + smoke passed. UI run: `docs/evidence/ui_e2e_run.txt`.
+Local Python run: **219 passed**. GitHub Actions CI on PRs #18–#22: Python job 171 → 193 → **211 passed, 8
+skipped** (the 8 need raw datasets or the trained segmentation checkpoint, not in the repository); ruff clean;
+frontend lint + build + smoke passed. UI run: `docs/evidence/ui_e2e_run.txt`.
 
-## 6. Screenshots and figures (`docs/screenshots/`)
+## 6. Screenshots and figures
+
+**Paper figures** (`docs/paper_figures/`, 300 dpi PNG + PDF, regenerate with `python scripts/make_paper_figures.py`):
 
 | File | Shows |
 |---|---|
-| `mask_bug_before_after.png` | **Bug evidence:** image / outline / old (empty) mask / fixed mask |
-| `mask_sanity_grid.png` | 12 fixed masks overlaid on HC18 images |
-| `training_curves.png` | U-Net loss and Dice/IoU per epoch |
-| `test_hc_agreement.png` | Predicted vs reference HC scatter + Bland–Altman plot |
-| `test_examples.png` | Worst / 2nd worst / median / best test cases |
-| `official_test_set_qualitative.png` | Predictions on the unlabelled official HC18 test set |
-| `plane_confusion.png` | **A:** plane and brain sub-plane confusion matrices (official test) |
-| `plane_reliability.png` | **A:** reliability diagram before / after temperature scaling |
-| `plane_gate_scores.png` | **A:** P(TT) distributions (TT vs other planes vs HC18) and the threshold |
-| `plane_hc18_rejected.png` | **A:** HC18 images the gate rejects (mostly small, early-gestation heads) |
-| `uncertainty_vs_error.png` | **B:** TTA SD / CV vs actual HC error, flagged cases in red |
-| `uncertainty_examples.png` | **B:** uncertainty maps from lowest to highest SD |
-| `ctg_confusion.png` | **C:** confusion matrices of the three CTG models |
-| `ctg_shap_pathological.png` | **C:** SHAP summary toward "Pathological" |
-| `ui_landing.png`, `ui_landing_full.png`, `ui_mobile_landing.png` | **Landing page:** live-scan hero, pipeline, metrics, limits, team (desktop and 390 px) |
-| `ui_upload_empty.png`, `ui_upload_ready.png` | Scan workstation: empty viewport; image uploaded, pixel spacing auto-filled |
-| `ui_results.png` | Workstation after override: stage rail, viewport, HC ± SD, findings rail |
-| `ui_plane_check_pass.png`, `ui_plane_check_warn.png`, `ui_plane_check_override.png` | **A:** PASS badge; femur image with HC withheld; override |
-| `ui_uncertainty_map.png`, `ui_low_reliability.png` | **B:** uncertainty overlay; "Low: re-scan" case (`794_HC`) |
-| `ui_ctg_result.png`, `ui_ctg_page.png` | **C:** CTG lab: probability gauge and diverging SHAP chart |
-| `ui_report_page.png`, `ui_screening_summary_urgent.png` | **C:** report page: verdict, input tiles, decision trace with R1 lit |
-| `ui_results_centile.png` | GA input: centile card and INTERGROWTH-21st chart |
-| `ui_report_print.png`, `ui_report_screening_print.png`, `ui_report_example.pdf` | Printable report (incl. plane check, HC ± SD, CTG and summary) |
-| `ui_results_light.png`, `ui_mobile.png`, `ui_error_corrupted.png` | Light "report paper" theme, 390 px workstation, error state |
-| `ui_evidence.png`, `ui_evidence_plane.png` | Evidence locker: live metrics and figures per model |
-| `swagger_docs.png` | FastAPI Swagger UI (`/docs`) with all endpoints |
-| `test_run_pytest.png` | pytest run from Phase 1 (77 tests; current log: `docs/evidence/pytest_run.txt`) |
+| `fig01_system_architecture` | System block diagram (routing → heart / head / re-acquire, CTG, TTA, Fetal health summary) |
+| `fig02_routing_flowchart` | Routing rule with the validation thresholds and the user override |
+| `fig03_heart_segmentation_examples` | Best / median / worst CTR error on the FOCUS test set |
+| `fig04_ctr_agreement_bland_altman` | CTR scatter and Bland–Altman (n = 50) |
+| `fig05_hc_agreement_bland_altman` | HC scatter and Bland–Altman (n = 151) |
+| `fig06_plane_confusion` | Plane classifier confusion matrix (n = 5,271) |
+| `fig07_ctg_confusion` | CTG XGBoost confusion matrix (n = 321) |
+| `fig08_ctg_shap_summary` | Mean \|SHAP\| per class for the most influential CTG features |
+| `fig09_routing_confusion` | Routes chosen for held-out images by true class |
+| `fig10a/b/c_ui_*` | UI: heart result, Fetal health summary, re-acquire with override |
+
+**Screenshots** (`docs/screenshots/`, from `scripts/ui_e2e.py`): `ui_landing*.png` (four-chamber replay),
+`ui_heart_result.png`, `ui_route_heart.png`, `ui_heart_uncertainty.png`, `ui_heart_low_reliability.png`,
+`ui_route_reacquire.png`, `ui_results_centile.png`, `ui_plane_check_pass.png`, `ui_plane_check_warn.png` (femur →
+re-acquire), `ui_low_reliability.png`, `ui_uncertainty_map.png`, `ui_ctg_page.png`, `ui_ctg_result.png`,
+`ui_health_summary_heart*.png`, `ui_screening_summary_urgent.png`, `ui_evidence.png`, `ui_evidence_routing.png`,
+`ui_report_print.png`, `ui_report_example.pdf`, `ui_results_light.png`, `ui_mobile*.png`, `ui_error_corrupted.png`,
+`swagger_docs.png`. Earlier evaluation figures: `docs/figures/heart_*.png`, `routing_confusion.png`, and the
+Phase-1 / brief-2 figures (`mask_bug_before_after.png`, `training_curves.png`, `plane_*.png`, `uncertainty_*.png`,
+`ctg_*.png`).
 
 ## 7. Features: done, cut, moved to Phase 2
 
 | Item | Status |
 |---|---|
-| Phase-1 items 1–9 (mask fix, split, training, evaluation, GA centile, backend, frontend, tests + CI, Docker) | **Done** (PRs #1–#11) |
-| **A. Standard-plane quality gate**: data, two-head model, official-test evaluation, calibration, gate in `/predict` with override, `/plane-check`, UI badge | **Done** (PR #12) |
-| **B. Measurement uncertainty**: TTA, HC ± SD, uncertainty map, validation-chosen flag, Spearman evaluation, latency, API + UI | **Done** (PR #13) |
-| **C. CTG branch + screening summary**: XGBoost vs LR/RF, SHAP, `/ctg/predict` (422 on bad input), rule-based summary, CTG form + summary card | **Done** (PR #14) |
-| Cut | **Nothing was cut.** Not re-verified after brief 2: the full Docker Compose stack *with the frontend container* (the backend container was verified for A, B and C: `docs/evidence/docker_plane_gate_check.txt`, `docker_tta_latency.txt`, `docker_ctg_check.txt`; the frontend container last passed the UI check in Phase 1) |
-| Docs (README, ARCHITECTURE, API, DATASET, MODEL_CARD, TESTING, ROADMAP, CHANGELOG, ADRs 0006–0008, HANDOFF) | **Done** |
+| Phase 1 and brief 2 (HC pipeline, plane gate, TTA uncertainty, CTG + summary, UI) | **Done** (PRs #1–#17) |
+| **Step 1** FOCUS dataset, patient split, heart/thorax U-Net, CTR, TTA | **Done** (PR #18) |
+| **Step 2** routing + `/analyze` + `/heart/predict` | **Done** (PR #19) |
+| **Step 3** Fetal health summary, heart first, R1–R9 | **Done** (PR #20) |
+| **Step 4** heart-first website, dataset samples, CTG as one recording | **Done** (PRs #21, #22) |
+| **Step 5** docs, paper figures and tables, handoff | **Done** (this PR) |
+| Abnormal-CTR flag | **Cut** (no cited reference range; rule R3 documented, not active) |
+| Second heart dataset / four-chamber-specific check | **Moved to Phase 2** (no verified download and licence; no cardiac-view labels) |
+| Re-run of the full Docker Compose stack with the frontend container | Not re-run after brief 3 (Dockerfile and compose updated for the heart checkpoint; backend container last verified in brief 2) |
 
-Phase 2 ([`ROADMAP.md`](ROADMAP.md)): clinical validation with paired hospital data and ethics approval;
-learned (feature-level) fusion and calibration of the combined output; plane gate fine-tuned on local images;
-better uncertainty (MC dropout / ensembles, prediction intervals); GA estimation from HC; external validation;
-ONNX/TensorRT; PostgreSQL history, JWT, audit log; cloud deployment; clinician usability study.
+Phase 2 ([`ROADMAP.md`](ROADMAP.md)): cited CTR reference range (activate R3), four-chamber view check,
+multi-seed training, the +0.027 CTR bias, clinical validation with paired data, learned fusion, local fine-tuning,
+better uncertainty, external validation, deployment.
 
-## 8. Bugs found: root cause and fix
+## 8. Bugs and data issues found: root cause and fix
 
-| # | Bug | Root cause | Fix | Evidence |
+| # | Issue | Root cause | Fix | Evidence |
 |---|---|---|---|---|
-| 1 | **"Dice 1.0" after 2 epochs with loss ≈ 1.0; no mask in the app** | Annotation outline (1 px) resized to 128 px with nearest-neighbour *before* filling → **empty masks for 999/999 images** | Fit ellipse to the outline at original resolution, fill, *then* resize (`ml/masks.py`) | `docs/evidence/README.md`, `mask_bug_before_after.png`, test U03 |
-| 2 | Empty prediction scored as perfect | Dice `(2I + ε)/(P + T + ε)` = 1 when both are empty | Hard Dice/IoU return NaN for empty targets | test U06 |
-| 3 | Trainer/dataset check could not find the data | Stale paths and CSV column name | Corrected | PR #1, #2 |
-| 4 | Dashboard and API would give different HC | Dashboard had its own preprocessing | Shared `Segmenter` | PR #7 |
-| 5 | Dashboard reported 806 instead of 999 pairs | Suffix matching missed `NNN_2HC` | Match on full stem | PR #7 |
-| 6 | Ellipse drawn with the wrong orientation | OpenCV angle refers to the first axis | Normalise to the major axis | test U23 |
-| 7 | HC18 pixel-size lookup ambiguous | Official test set reuses training filenames | SHA-256 lookup | `docs/DATASET.md` |
-| 8 | Possible leakage between splits | Repeat scans / duplicates in HC18; 22 duplicate CTG records | Group-level splits | ADR-0002, `ml/ctg.py`, tests U14, C02 |
-| 9 | Results title said "Fetal head segmented" on a rejected femur image | UI ignored `measurement_withheld` | "Segmentation preview (measurement withheld)" | PR #12 |
-| 10 | TTA on CPU took ~6 s | A batch of 8 at 256 px was ~5× slower per image than single passes on this CPU | Passes run one at a time on CPU | `ml/uncertainty.py`, PR #13 |
-| 11 | Response PNG encoding slow | `optimize=True` (~7× slower for 5 % smaller files) | Default compression | PR #13 |
-| 12 | **CTG model did not load in Docker** (`ctg_model_loaded: false`) | Image resolved scikit-learn 1.9.1; the xgboost 2.1 scikit-learn wrapper cannot load models under it | Load a plain Booster saved at the best iteration; pin scikit-learn < 1.8 | `docs/evidence/docker_ctg_check.txt`, PR #14 |
+| 1 | "Dice 1.0" in the old pipeline | HC18 outlines resized before filling → empty masks | Fill at original resolution, then resize | `docs/evidence/README.md`, test U03 |
+| 2 | Empty prediction scored as perfect | Smoothed Dice = 1 when both empty | NaN for empty targets | test U06 |
+| 3 | **FOCUS train/test leak** | One image in both official training (021) and test (008); 3 more in-train duplicates | Pixel-hash dedup, patient IDs from FETAL_PLANES_DB | `outputs/focus_split_summary.json`, H06, H08 |
+| 4 | **Routing evaluated on the classifier's own training images** | FOCUS comes from FETAL_PLANES_DB; 37/50 FOCUS test images were plane-model training images | Report routing on unseen FOCUS images only | `focus_split.csv` column `plane_model_split` |
+| 5 | Ambiguous CTR definition | FOCUS paper: "minor axis"; toolkit: 4th column, which is the major axis in 37/600 ellipses | Minor-axis ratio (orientation-free); toolkit value kept as `ctr_official` | `docs/DATASET.md` Part 4 |
+| 6 | CTG demo looked like choosing the answer | Buttons named Normal / Suspect / Pathological | Neutral Sample A–F, doctors' label after classification | PR #22, E18 |
+| 7 | Horizontal scroll on phones | Grid columns sized to long unbreakable text | `grid-cols-[minmax(0,1fr)]` | E12 |
+| 8–15 | Earlier issues (dashboard drift, ellipse orientation, HC18 filename ambiguity, CTG duplicates, femur title, CPU TTA, PNG encoding, Docker scikit-learn) | see brief-2 handoff in git history | fixed | PRs #7–#14 |
 
 ## 9. Limitations and deviations (say these before the evaluators ask)
 
-* **Plane gate on HC18: 60.3 % accepted.** FETAL_PLANES_DB covers 18–40 weeks (two Barcelona hospitals); HC18
-  has many earlier, smaller heads (31.5 % accepted below HC 100 mm), different machines and anonymisation boxes,
-  and the model confuses trans-thalamic with trans-ventricular. The threshold was **not** tuned on HC18; the
-  override keeps HC18 demos usable. Demo image `006_HC.png` is one of the rejected early-gestation images.
-* **Uncertainty is a modest signal** (ρ 0.27); 10 of the 16 largest errors are not flagged.
-* **Fusion is illustrative.** Ultrasound (HC18, FETAL_PLANES_DB) and CTG (UCI) come from different patients;
-  the summary is rule-based with no measured accuracy. Stated in the API response, UI and report.
-* **CTG test set is small** (27 pathological records) and the CTG data are from one hospital in the 1990s.
-* Phase-1 deviations still apply: split by examination group (not single images); HC measured at original
-  resolution; GA estimation from HC not implemented (only verified centile equations); shadcn/ui components
-  written by hand; Next.js pinned to 15.5.29; two build-time-only `npm audit` advisories (see `TESTING.md`).
-* Latency numbers measured on a Windows laptop that throttles background processes; the Docker CPU figures are
-  the reliable ones.
+* **CTR agreement is moderate** (r 0.54) with a **+0.027 bias on test** not seen on validation (+0.003); the worst
+  case is a thorax under-segmentation. One seed, one input size; the published baseline is a 10-run mean.
+* **No CTR reference range**: the value is shown for information and never labelled abnormal.
+* **Routing cannot tell a four-chamber view from another thorax view** (FETAL_PLANES_DB labels only "thorax");
+  84.9 % of all thorax test images are routed to heart. One early-gestation HC18 head was routed to heart.
+* **Head gate on HC18: 60 % accepted** (domain shift, early gestation); an explicit "Analyse as head" measures.
+* **Uncertainty**: the flag separates worse measurements, but the SD is not a reliable per-image error estimate.
+* **Fusion is illustrative**: FOCUS, HC18, FETAL_PLANES_DB and UCI CTG are different patients; no measured
+  accuracy for the combined level.
+* **Small, single-source data**: 196 heart training images (two Barcelona hospitals); 27 pathological CTGs.
+* Latency measured on a Windows laptop that throttles background processes; Docker CPU figures are more reliable.
 
 ## 10. Module mapping (team)
 
-| Member | Module | Main files | PRs |
-|---|---|---|---|
-| Pujari Varshitha | Dataset and preprocessing; FETAL_PLANES_DB data (A) | `ml/masks.py`, `ml/split.py`, `ml/dataset.py`, `docs/DATASET.md`, `data/splits/fetal_planes_split.csv` | #1, #3, #12 |
-| Nachiketha K G | Model training and evaluation; plane classifier (A); TTA uncertainty (B) | `ml/model.py`, `ml/train.py`, `ml/evaluate.py`, `ml/planes.py`, `ml/train_planes.py`, `ml/evaluate_planes.py`, `ml/uncertainty.py`, `ml/evaluate_uncertainty.py`, `docs/MODEL_CARD.md` | #4, #5, #12, #13 |
-| Vishwas K | Backend and integration; gate API (A), uncertainty API (B), CTG + fusion endpoints (C) | `backend/`, `ml/inference.py`, `ml/intergrowth.py`, `ml/fusion.py`, `docs/API.md`, Docker | #6, #10, #11, #12, #13, #14 |
-| Rakshitha V | Frontend; plane badge (A), HC ± SD and uncertainty toggle (B), CTG form and summary card (C) | `frontend/` | #7, #10, #12, #13, #14 |
-| Yashwanth Gowda M N | Testing, design docs; CTG model and tests (C) | `tests/`, `scripts/ui_e2e.py`, `scripts/check_mermaid.py`, `.github/workflows/ci.yml`, `docs/TESTING.md`, `docs/ARCHITECTURE.md`, `docs/adr/`, `ml/ctg.py`, `ml/train_ctg.py` | #8, #9, #14 |
+| Member | Module | Main files (brief 3) |
+|---|---|---|
+| Pujari Varshitha | Data: FOCUS download, inspection, patient split; HC18 and FETAL_PLANES_DB pipelines | `ml/focus.py`, `data/splits/focus_split.csv`, `docs/DATASET.md` |
+| Nachiketha K G | Models: heart U-Net, CTR evaluation and TTA, routing logic and evaluation | `ml/heart.py`, `ml/train_heart.py`, `ml/evaluate_heart*.py`, `ml/routing.py`, `ml/evaluate_routing.py`, `docs/MODEL_CARD.md` |
+| Vishwas K | Backend: `/analyze`, `/heart/predict`, `/health-summary`, Fetal health summary rules | `backend/app/api/v1/heart_routes.py`, `backend/app/services/heart_service.py`, `ml/fusion.py`, `docs/API.md` |
+| Rakshitha V | Frontend: rebrand, heart-first workstation, route badge, report, evidence tabs, CTG samples | `frontend/src/components/scan/*`, `report/`, `landing/`, `ctg/` |
+| Yashwanth Gowda M N | Tests and docs: H, R, F, T46–T61, E01–E24, paper figures and tables, handoff | `tests/`, `scripts/ui_e2e.py`, `scripts/make_paper_*.py`, `docs/` |
 
 ## 11. How to demo (7 minutes)
 
-0. `docker compose up` (CPU) serves both on the same ports (frontend container last verified in Phase 1; see §7), or: `scripts\run_backend.bat` and
-   `cd frontend && npm run build && npm run start`. API docs: <http://localhost:8000/docs>.
-1. **Plane gate + override:** upload `data/raw/HC18/training_set/006_HC.png` (held-out test). The badge says
-   WARN (early-gestation image; looks like trans-cerebellum), HC is withheld; click "Measure anyway" →
-   67.3 mm vs reference 67.84 mm, warning kept on the report.
-2. **Wrong organ:** upload a FETAL_PLANES_DB femur image (e.g. `Patient00647_Plane5_1_of_1.png`) → "fetal femur
-   (100 %) … please re-acquire".
-3. **PASS + centile + uncertainty:** `544_HC.png`, GA 20 + 0 (example; HC18 has no GA) → PASS badge,
-   HC 170.9 ± 1.6 mm, 42nd centile, reliability OK; toggle the uncertainty map.
-4. **Low reliability:** `794_HC.png` → PASS badge but "Low: re-scan" (HC 301.4 ± 14.2 mm vs reference 308.5).
-5. **CTG + summary:** header → **CTG**, "Pathological" example → Classify → gauge and SHAP chart; header →
-   **Report**: **Urgent review**, R1 lit in the decision trace. Point at the different-patients caveat.
-6. Print report, the **Evidence** page (tabs per model), and the bug story (`mask_bug_before_after.png`).
-   Start the demo on the **Overview** page: the hero replays a real analysis and the pipeline explains each stage.
+0. `start_fetalai.bat` (or backend `scripts\run_backend.bat` + `cd frontend && npm run build && npm run start`).
+   API docs: <http://localhost:8000/docs>.
+1. **Overview**: the hero replays the real heart result of FOCUS test 008; scroll the pipeline (route → heart →
+   head → trust → fuse).
+2. **Ultrasound → "Heart · FOCUS test 008"** → Analyse: red HEART badge, overlay, CTR **0.461 ± 0.005**
+   (reference 0.435), reliability OK, "reference range not established"; toggle the uncertainty map.
+3. **"Heart · FOCUS test 044"**: the worst test case, CTR 0.706, **"Low: re-scan"**: the system flags its failure.
+4. **"Femur"**: RE-ACQUIRE ("looks like fetal femur"); click **Analyse as heart** → no CTR is invented.
+5. **"Head · HC18 544"** (GA 20+0 fills in): HEAD badge, plane PASS, HC 170.9 ± 1.6 mm, 42nd centile.
+6. **Heart rate**: one recording gives one verdict; Sample C → Classify → PATHOLOGICAL with SHAP; "doctors said
+   Pathological".
+7. **Health summary**: **Urgent review**, Heart section first (CTR, heart rate), R1 lit; point at the
+   different-patients caveat. Then **Evidence** (Heart, Routing tabs) and the printed report.
 
 ## 12. Pull requests
 
-#1 mask bug · #2 restructure · #3 split · #4 training · #5 evaluation · #6 backend · #7 frontend + CI ·
-#8 testing docs · #9 project docs · #10 GA centiles · #11 Docker Compose + handoff · #12 standard-plane gate ·
-#13 TTA uncertainty · #14 CTG branch + screening summary.
+#1–#11 Phase 1 · #12 plane gate · #13 TTA uncertainty · #14 CTG + screening summary · #15 handoff · #16 UI
+redesign · #17 demo launcher · **#18 heart dataset and model** · **#19 routing + heart API** · **#20 Fetal health
+summary** · **#21 heart-first website** · **#22 CTG one recording, one verdict** · step 5 docs (this PR).
