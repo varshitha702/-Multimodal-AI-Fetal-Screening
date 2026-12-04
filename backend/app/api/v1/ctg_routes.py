@@ -41,12 +41,21 @@ def ctg_examples() -> list[CTGExample]:
     return CTGService.examples()
 
 
+@router.post("/health-summary", response_model=ScreeningSummaryResponse, tags=["screening"],
+             responses={422: ERRORS[422]})
+def health_summary(req: ScreeningRequest) -> ScreeningSummaryResponse:
+    """Fetal health summary, heart first: Heart (CTG heart-rate class, ultrasound CTR) -> Growth (HC centile) ->
+    Image quality (view recognised, plane check, reliability).
+
+    Rules R1-R9 (``rules`` in the response). Levels: Routine / Review recommended / Urgent review (a pathological
+    CTG always escalates). The CTR is reported for information only (no reference range). The heart, head and CTG
+    datasets come from different patients, so the rules are illustrative and uncalibrated.
+    """
+    return CTGService.summary(req)
+
+
 @router.post("/screening/summary", response_model=ScreeningSummaryResponse, tags=["screening"],
              responses={422: ERRORS[422]})
 def screening_summary(req: ScreeningRequest) -> ScreeningSummaryResponse:
-    """Combine the plane check, HC centile, HC reliability and CTG class into one rule-based summary.
-
-    Levels: Routine / Review recommended / Urgent review (a pathological CTG always escalates). The ultrasound
-    and CTG datasets come from different patients, so the rules are illustrative and uncalibrated.
-    """
+    """Former name of ``/health-summary`` (same request and response), kept for backwards compatibility."""
     return CTGService.summary(req)

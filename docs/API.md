@@ -16,7 +16,7 @@ Base URL (local): `http://localhost:8000`. Interactive docs: `/docs` (Swagger UI
 | POST | `/api/v1/plane-check` | Only the standard-plane quality gate (which plane is this; is it trans-thalamic?) |
 | POST | `/api/v1/ctg/predict` | CTG record (21 features, JSON) → Normal / Suspect / Pathological + top SHAP factors |
 | GET | `/api/v1/ctg/examples` | Six held-out test CTG records (two per class) for the UI's "load example" |
-| POST | `/api/v1/screening/summary` | Rule-based combined summary: Routine / Review recommended / Urgent review |
+| POST | `/api/v1/health-summary` | **Fetal health summary**, heart first (Heart → Growth → Image quality): Routine / Review recommended / Urgent review. `/screening/summary` is an alias |
 | GET | `/api/v1/reference/hc-centiles` | INTERGROWTH-21st HC centile curves (3rd/10th/50th/90th/97th), 14–40 weeks |
 
 ### GET /api/v1/health
@@ -228,29 +228,43 @@ curl -X POST http://localhost:8000/api/v1/ctg/predict -H "Content-Type: applicat
 `[{"record": "CTG0908", "label": "Normal", "split": "test", "features": {...}}, ...]`: two correctly classified
 records per class from the held-out test split.
 
-### POST /api/v1/screening/summary
+### POST /api/v1/health-summary (Fetal health summary, heart first)
 
-JSON body, every field optional (take the values from `/predict` and `/ctg/predict`): `plane_status`
-(`pass`/`warn`/`unavailable`), `plane_overridden`, `measurement_withheld`, `hc_mm`, `hc_z_score`, `hc_centile`,
-`low_reliability`, `ctg_class`, `ctg_probability`. Unknown fields or invalid values → 422. Rules (R1–R6, most
-severe wins): pathological CTG → Urgent review; suspect CTG, HC outside the 3rd–97th centile, plane warning or
-low reliability → Review recommended; otherwise Routine. Missing inputs are listed as `not_assessed`. Real
-response:
+`/api/v1/screening/summary` is the former name and an alias (same request and response). JSON body, every field
+optional (take the values from `/analyze`, `/heart/predict`, `/predict` and `/ctg/predict`):
+
+* routing and heart: `analysis_type` (`heart`/`head`/`rejected`), `heart_detected`, `ctr` (0–2), `ctr_sd` (0–1),
+  `ctar`, `heart_low_reliability`;
+* head: `plane_status` (`pass`/`warn`/`unavailable`), `plane_overridden`, `measurement_withheld`, `hc_mm`,
+  `hc_z_score`, `hc_centile`, `low_reliability`;
+* CTG: `ctg_class`, `ctg_probability`.
+
+Unknown fields or invalid values → 422. Without `analysis_type` but with `plane_status`, the image is treated as
+a head image (older clients keep working). Response: `title` ("Fetal health summary"), `level`, `drivers` (most
+severe first, heart first within a level, each with its `section`), `unremarkable`, `not_assessed`,
+`informational` (the CTR, never classified), `sections` (Heart → Growth → Image quality, each with findings,
+informational and not-assessed items), `rules` (R1–R9), `rules_version`, `caveats`, `disclaimer`. Real response
+(trimmed) for the FOCUS test image 050 result plus a suspect CTG:
 
 ```bash
-curl -X POST http://localhost:8000/api/v1/screening/summary -H "Content-Type: application/json" \
-  -d '{"plane_status": "warn", "measurement_withheld": true, "ctg_class": "Suspect", "ctg_probability": 0.9986}'
+curl -X POST http://localhost:8000/api/v1/health-summary -H "Content-Type: application/json" \
+  -d '{"analysis_type": "heart", "heart_detected": true, "ctr": 0.4468, "ctr_sd": 0.0372, "ctar": 0.205,
+       "heart_low_reliability": true, "ctg_class": "Suspect", "ctg_probability": 0.9986}'
 ```
 
 ```json
-{ "level": "Review recommended",
+{ "title": "Fetal health summary", "level": "Review recommended",
   "drivers": [
-    { "input": "CTG", "finding": "Suspect (p = 1.00)", "level": "Review recommended", "rule": "R2" },
-    { "input": "Plane check", "finding": "Trans-thalamic plane not confirmed (measurement withheld); re-acquire", "level": "Review recommended", "rule": "R4" } ],
-  "unremarkable": [],
-  "not_assessed": ["HC centile (measurement withheld)", "Measurement uncertainty (TTA not run)"],
-  "rules_version": "fusion-rules-1", "rules": ["R1 CTG Pathological -> Urgent review ...", "..."],
-  "caveats": ["The ultrasound and CTG models were trained on different patients (HC18 / FETAL_PLANES_DB vs UCI CTG); there is no paired data, so these fusion rules are illustrative and the combined level is not calibrated. ...", "..."] }
+    { "input": "Fetal heart rate (CTG)", "finding": "Suspect (p = 1.00)", "level": "Review recommended", "rule": "R2", "section": "Heart" },
+    { "input": "Heart measurement reliability", "finding": "CTR varies across augmented passes; re-scan", "level": "Review recommended", "rule": "R5", "section": "Heart" } ],
+  "unremarkable": [ { "input": "Ultrasound view", "finding": "Heart (thorax / four-chamber) view recognised", "level": "Routine", "rule": "R9", "section": "Image quality" } ],
+  "not_assessed": ["HC centile (needs a head image with HC in mm and gestational age)"],
+  "informational": ["Cardiothoracic ratio 0.447 ± 0.037, area ratio 0.205: reference range not established, so not classified (R3 not active)"],
+  "sections": [ { "name": "Heart", "findings": ["..."], "informational": ["..."], "not_assessed": [] },
+                { "name": "Growth", "findings": [], "informational": [], "not_assessed": ["HC centile (...)"] },
+                { "name": "Image quality", "findings": ["..."], "informational": [], "not_assessed": [] } ],
+  "rules_version": "fetal-health-rules-2", "rules": ["R1 Heart: CTG fetal heart-rate class Pathological -> Urgent review ...", "..."],
+  "caveats": ["The heart (FOCUS), head (HC18, FETAL_PLANES_DB) and CTG (UCI Cardiotocography) models were trained on different patients; ...", "..."] }
 ```
 
 ## Errors

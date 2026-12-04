@@ -443,9 +443,9 @@ def test_T42_screening_summary_levels(client):
 def test_T43_screening_summary_explains_itself(client):
     body = client.post("/api/v1/screening/summary", json={
         "plane_status": "warn", "measurement_withheld": True, "ctg_class": "Pathological"}).json()
-    assert [d["rule"] for d in body["drivers"]] == ["R1", "R4"]
+    assert [d["rule"] for d in body["drivers"]] == ["R1", "R7"]  # rules renumbered heart first in brief 3
     assert any("HC centile" in m for m in body["not_assessed"])
-    assert len(body["rules"]) == 6 and any("different patients" in c for c in body["caveats"])
+    assert len(body["rules"]) == 9 and any("different patients" in c for c in body["caveats"])
     assert "not a medical device" in body["disclaimer"]
 
 
@@ -576,4 +576,32 @@ def test_T58_model_info_and_openapi_include_heart_and_routing(heart_client):
     assert info["routing"]["heart_threshold"] > 0.5
     paths = heart_client.get("/openapi.json").json()["paths"]
     assert {"/api/v1/heart/predict", "/api/v1/analyze"} <= set(paths)
+
+
+# --- Fetal health summary, heart first (brief 3) --------------------------------------------------
+
+HEART_SUMMARY = {"analysis_type": "heart", "heart_detected": True, "ctr": 0.447, "ctr_sd": 0.037, "ctar": 0.205,
+                 "heart_low_reliability": True, "ctg_class": "Normal", "ctg_probability": 0.99}
+
+
+def test_T59_health_summary_is_heart_first(client):
+    r = client.post("/api/v1/health-summary", json=HEART_SUMMARY)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["title"] == "Fetal health summary" and body["level"] == "Review recommended"
+    assert [s["name"] for s in body["sections"]] == ["Heart", "Growth", "Image quality"]
+    assert body["drivers"][0]["rule"] == "R5" and body["drivers"][0]["section"] == "Heart"
+    assert "0.447 ± 0.037" in body["sections"][0]["informational"][0]
+    assert any("HC centile" in m for m in body["sections"][1]["not_assessed"])
+
+
+def test_T60_old_screening_path_is_an_alias(client):
+    a = client.post("/api/v1/health-summary", json=HEART_SUMMARY).json()
+    b = client.post("/api/v1/screening/summary", json=HEART_SUMMARY).json()
+    assert a == b
+
+
+@pytest.mark.parametrize("bad", [{"analysis_type": "lung"}, {"ctr": 0}, {"ctr": 3}, {"ctr_sd": -0.1}])
+def test_T61_health_summary_invalid_heart_fields_422(client, bad):
+    assert client.post("/api/v1/health-summary", json=bad).status_code == 422
 

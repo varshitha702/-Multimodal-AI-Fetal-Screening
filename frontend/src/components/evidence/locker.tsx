@@ -276,12 +276,15 @@ export function EvidenceLocker() {
           </Claim>
           <div className="grid gap-3 md:grid-cols-2">
             {[
-              ["R1", "CTG Pathological", "Urgent review"],
-              ["R2", "CTG Suspect", "Review recommended"],
-              ["R3", "HC below the 3rd or above the 97th centile (|z| > 1.88)", "Review recommended"],
-              ["R4", "Plane check did not confirm a trans-thalamic plane", "Review recommended"],
-              ["R5", "TTA flags the HC as low reliability", "Review recommended"],
-              ["R6", "Everything assessed is unremarkable", "Routine"],
+              ["R1", "Heart: CTG Pathological", "Urgent review"],
+              ["R2", "Heart: CTG Suspect", "Review recommended"],
+              ["R3", "Heart: CTR outside a cited range (not active: no reference range)", "Review recommended"],
+              ["R4", "Heart: heart or thorax not found on a heart image", "Review recommended"],
+              ["R5", "Heart: TTA flags the CTR as low reliability", "Review recommended"],
+              ["R6", "Growth: HC below the 3rd or above the 97th centile (|z| > 1.88)", "Review recommended"],
+              ["R7", "Image quality: view not recognised or trans-thalamic plane not confirmed", "Review recommended"],
+              ["R8", "Image quality: TTA flags the HC as low reliability", "Review recommended"],
+              ["R9", "Everything assessed is unremarkable", "Routine"],
             ].map(([id, cond, out]) => (
               <div key={id} className="panel flex items-start gap-3 p-4">
                 <span className="grid size-8 shrink-0 place-items-center rounded-full border border-primary/50 font-mono text-[10px] text-primary">{id}</span>

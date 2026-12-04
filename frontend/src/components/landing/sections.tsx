@@ -49,7 +49,7 @@ const STAGES = [
     id: "fuse",
     icon: GitMerge,
     title: "Fuse",
-    tag: "XGBoost + SHAP · rules R1–R6",
+    tag: "XGBoost + SHAP · rules R1–R9",
     body: "A CTG record is classified Normal / Suspect / Pathological with the features that drove it. Documented rules combine everything into Routine, Review recommended or Urgent review.",
     metric: "0.963",
     metricLabel: "CTG macro-F1 · 27/27 pathological caught",

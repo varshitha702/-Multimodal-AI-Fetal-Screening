@@ -52,6 +52,14 @@ class ScreeningRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    analysis_type: Literal["heart", "head", "rejected"] | None = Field(
+        default=None,
+        description="Routing result of /analyze; null = no ultrasound image (or a legacy head-only client)")
+    heart_detected: bool | None = None
+    ctr: float | None = Field(default=None, gt=0, le=2)
+    ctr_sd: float | None = Field(default=None, ge=0, le=1)
+    ctar: float | None = Field(default=None, gt=0, le=2)
+    heart_low_reliability: bool | None = None
     plane_status: Literal["pass", "warn", "unavailable"] | None = None
     plane_overridden: bool = False
     measurement_withheld: bool = False
@@ -68,6 +76,14 @@ class ScreeningDriver(BaseModel):
     finding: str
     level: str
     rule: str
+    section: Literal["Heart", "Growth", "Image quality"]
+
+
+class SummarySection(BaseModel):
+    name: Literal["Heart", "Growth", "Image quality"]
+    findings: list[ScreeningDriver]
+    informational: list[str] = Field(description="Reported but not classified (e.g. the CTR, no reference range)")
+    not_assessed: list[str]
 
 
 class ScreeningSummaryResponse(BaseModel):
@@ -75,6 +91,9 @@ class ScreeningSummaryResponse(BaseModel):
     drivers: list[ScreeningDriver] = Field(description="Inputs that raised the level, most severe first")
     unremarkable: list[ScreeningDriver]
     not_assessed: list[str]
+    informational: list[str] = Field(default_factory=list, description="Reported, not classified (e.g. CTR)")
+    sections: list[SummarySection] = Field(default_factory=list, description="Heart -> Growth -> Image quality")
+    title: str = "Fetal health summary"
     rules_version: str
     rules: list[str]
     caveats: list[str] = Field(default_factory=lambda: list(CAVEATS))

@@ -1,87 +1,159 @@
-"""Tests for the rule-based screening summary (ml/fusion.py): every rule R1-R6 and the edge cases."""
+"""Tests for the rule-based Fetal health summary (ml/fusion.py): every rule R1-R9 and the edge cases (F01-F24)."""
 import pytest
 
-from ml.fusion import CAVEATS, ScreeningInput, summarize
+from ml.fusion import CAVEATS, RULES, SECTIONS, ScreeningInput, summarize
 
-ALL_NORMAL = dict(plane_status="pass", hc_z_score=0.3, hc_centile=61.8, low_reliability=False, ctg_class="Normal",
-                  ctg_probability=0.98)
+HEAD_NORMAL = dict(analysis_type="head", plane_status="pass", hc_z_score=0.3, hc_centile=61.8, low_reliability=False,
+                   ctg_class="Normal", ctg_probability=0.98)
+HEART_NORMAL = dict(analysis_type="heart", heart_detected=True, ctr=0.44, ctr_sd=0.01, ctar=0.24,
+                    heart_low_reliability=False, ctg_class="Normal", ctg_probability=0.98)
 
 
-def test_routine_when_everything_unremarkable():
-    s = summarize(ScreeningInput(**ALL_NORMAL))
-    assert s.level == "Routine" and s.drivers == [] and s.not_assessed == []
+# ---------------------------------------------------------------- head image (rules carried over from brief 2)
+
+def test_F01_routine_when_everything_unremarkable():
+    s = summarize(ScreeningInput(**HEAD_NORMAL))
+    assert s.level == "Routine" and s.drivers == []
     assert len(s.unremarkable) == 4
+    assert s.not_assessed == ["Heart ultrasound (no four-chamber image analysed)"]  # a head image has no CTR
 
 
-def test_R1_pathological_ctg_always_escalates():
-    s = summarize(ScreeningInput(**{**ALL_NORMAL, "ctg_class": "Pathological", "ctg_probability": 0.97}))
+def test_F02_R1_pathological_ctg_always_escalates():
+    s = summarize(ScreeningInput(**{**HEAD_NORMAL, "ctg_class": "Pathological", "ctg_probability": 0.97}))
     assert s.level == "Urgent review"
     assert s.drivers[0].rule == "R1" and "Pathological (p = 0.97)" in s.drivers[0].finding
 
 
-def test_R1_wins_over_review_findings():
-    s = summarize(ScreeningInput(plane_status="warn", hc_z_score=-2.5, low_reliability=True,
+def test_F03_R1_wins_and_is_listed_first():
+    s = summarize(ScreeningInput(analysis_type="head", plane_status="warn", hc_z_score=-2.5, low_reliability=True,
                                  ctg_class="Pathological"))
     assert s.level == "Urgent review"
-    assert [d.rule for d in s.drivers][0] == "R1" and {d.rule for d in s.drivers} == {"R1", "R3", "R4", "R5"}
+    assert [d.rule for d in s.drivers][0] == "R1" and {d.rule for d in s.drivers} == {"R1", "R6", "R7", "R8"}
 
 
-def test_R2_suspect_ctg():
-    assert summarize(ScreeningInput(**{**ALL_NORMAL, "ctg_class": "Suspect"})).level == "Review recommended"
+def test_F04_R2_suspect_ctg():
+    assert summarize(ScreeningInput(**{**HEAD_NORMAL, "ctg_class": "Suspect"})).level == "Review recommended"
 
 
 @pytest.mark.parametrize("z, side", [(-1.9, "below the 3rd"), (2.4, "above the 97th")])
-def test_R3_hc_outside_p3_p97(z, side):
-    s = summarize(ScreeningInput(**{**ALL_NORMAL, "hc_z_score": z}))
-    assert s.level == "Review recommended" and s.drivers[0].rule == "R3" and side in s.drivers[0].finding
+def test_F05_R6_hc_outside_p3_p97(z, side):
+    s = summarize(ScreeningInput(**{**HEAD_NORMAL, "hc_z_score": z}))
+    assert s.level == "Review recommended" and s.drivers[0].rule == "R6" and side in s.drivers[0].finding
+    assert s.drivers[0].section == "Growth"
 
 
-def test_R3_boundary_is_inclusive_of_normal_range():
-    assert summarize(ScreeningInput(**{**ALL_NORMAL, "hc_z_score": 1.88})).level == "Routine"
-    assert summarize(ScreeningInput(**{**ALL_NORMAL, "hc_z_score": -1.88})).level == "Routine"
+def test_F06_R6_boundary_is_inclusive_of_normal_range():
+    assert summarize(ScreeningInput(**{**HEAD_NORMAL, "hc_z_score": 1.88})).level == "Routine"
+    assert summarize(ScreeningInput(**{**HEAD_NORMAL, "hc_z_score": -1.88})).level == "Routine"
 
 
 @pytest.mark.parametrize("extra, text", [({"measurement_withheld": True, "hc_z_score": None}, "withheld"),
                                          ({"plane_overridden": True}, "override")])
-def test_R4_plane_warning(extra, text):
-    s = summarize(ScreeningInput(**{**ALL_NORMAL, "plane_status": "warn", **extra}))
-    assert s.level == "Review recommended" and s.drivers[0].rule == "R4" and text in s.drivers[0].finding
+def test_F07_R7_plane_warning(extra, text):
+    s = summarize(ScreeningInput(**{**HEAD_NORMAL, "plane_status": "warn", **extra}))
+    assert s.level == "Review recommended" and s.drivers[0].rule == "R7" and text in s.drivers[0].finding
 
 
-def test_R5_low_reliability():
-    s = summarize(ScreeningInput(**{**ALL_NORMAL, "low_reliability": True}))
-    assert s.level == "Review recommended" and s.drivers[0].rule == "R5"
+def test_F08_R8_hc_low_reliability():
+    s = summarize(ScreeningInput(**{**HEAD_NORMAL, "low_reliability": True}))
+    assert s.level == "Review recommended" and s.drivers[0].rule == "R8"
 
 
-def test_missing_inputs_are_listed_not_assumed_normal():
+def test_F09_missing_inputs_are_listed_not_assumed_normal():
     s = summarize(ScreeningInput(ctg_class="Normal"))
     assert s.level == "Routine"
-    assert len(s.not_assessed) == 3 and "Standard-plane check" in s.not_assessed
+    assert any("Heart ultrasound" in m for m in s.not_assessed)
+    assert any("HC centile" in m for m in s.not_assessed)
+    assert "Ultrasound image (none analysed)" in s.not_assessed
 
 
-def test_ultrasound_only_and_ctg_only():
-    us = summarize(ScreeningInput(plane_status="pass", low_reliability=False))
-    assert us.level == "Routine" and any("CTG" in m for m in us.not_assessed)
+def test_F10_ultrasound_only_and_ctg_only():
+    us = summarize(ScreeningInput(analysis_type="head", plane_status="pass", low_reliability=False))
+    assert us.level == "Routine" and any("heart rate" in m for m in us.not_assessed)
     assert summarize(ScreeningInput(ctg_class="Pathological")).level == "Urgent review"
 
 
-def test_no_input_is_insufficient_data():
+def test_F11_no_input_is_insufficient_data():
     s = summarize(ScreeningInput())
     assert s.level == "Insufficient data" and len(s.not_assessed) == 4
 
 
-def test_unavailable_plane_check_is_not_assessed():
-    s = summarize(ScreeningInput(plane_status="unavailable", ctg_class="Normal"))
+def test_F12_unavailable_plane_check_is_not_assessed():
+    s = summarize(ScreeningInput(analysis_type="head", plane_status="unavailable", ctg_class="Normal"))
     assert "Standard-plane check" in s.not_assessed
 
 
-def test_caveat_states_different_patients():
-    assert any("different patients" in c for c in summarize(ScreeningInput(**ALL_NORMAL)).caveats)
-    assert CAVEATS[0].startswith("The ultrasound and CTG models were trained on different patients")
+def test_F13_caveats_state_different_patients_and_no_ctr_range():
+    c = summarize(ScreeningInput(**HEART_NORMAL)).caveats
+    assert any("different patients" in x and "FOCUS" in x for x in c)
+    assert any("no reference range" in x for x in c)
+    assert CAVEATS == c
 
 
-def test_unknown_values_rejected():
-    with pytest.raises(ValueError):
-        summarize(ScreeningInput(ctg_class="Bad"))
-    with pytest.raises(ValueError):
-        summarize(ScreeningInput(plane_status="maybe"))
+def test_F14_unknown_values_rejected():
+    for bad in ({"ctg_class": "Bad"}, {"plane_status": "maybe"}, {"analysis_type": "lung"}):
+        with pytest.raises(ValueError):
+            summarize(ScreeningInput(**bad))
+
+
+# ---------------------------------------------------------------- heart first (brief 3)
+
+def test_F15_heart_image_routine_reports_ctr_as_information_only():
+    s = summarize(ScreeningInput(**HEART_NORMAL))
+    assert s.level == "Routine" and s.drivers == []
+    assert len(s.informational) == 1 and "0.440 ± 0.010" in s.informational[0]
+    assert "reference range not established" in s.informational[0]
+    assert {d.input for d in s.unremarkable} == {"Fetal heart rate (CTG)", "Heart measurement reliability",
+                                                 "Ultrasound view"}
+
+
+@pytest.mark.parametrize("ctr", [0.2, 0.44, 0.75])
+def test_F16_R3_not_active_any_ctr_value_keeps_the_level(ctr):
+    assert summarize(ScreeningInput(**{**HEART_NORMAL, "ctr": ctr})).level == "Routine"
+
+
+def test_F17_R4_heart_not_found_on_heart_image():
+    s = summarize(ScreeningInput(**{**HEART_NORMAL, "heart_detected": False, "ctr": None}))
+    assert s.level == "Review recommended" and s.drivers[0].rule == "R4" and s.drivers[0].section == "Heart"
+    assert s.informational == []
+
+
+def test_F18_R5_heart_low_reliability():
+    s = summarize(ScreeningInput(**{**HEART_NORMAL, "heart_low_reliability": True}))
+    assert s.level == "Review recommended" and s.drivers[0].rule == "R5"
+
+
+def test_F19_pathological_ctg_still_escalates_with_heart_image():
+    s = summarize(ScreeningInput(**{**HEART_NORMAL, "ctg_class": "Pathological", "heart_low_reliability": True}))
+    assert s.level == "Urgent review" and [d.rule for d in s.drivers] == ["R1", "R5"]
+
+
+def test_F20_R7_rejected_view():
+    s = summarize(ScreeningInput(analysis_type="rejected", ctg_class="Normal"))
+    assert s.level == "Review recommended" and s.drivers[0].rule == "R7"
+    assert any("Heart ultrasound" in m for m in s.not_assessed)
+
+
+def test_F21_sections_are_heart_growth_quality_in_order():
+    s = summarize(ScreeningInput(**HEAD_NORMAL))
+    assert [x.name for x in s.sections] == SECTIONS == ["Heart", "Growth", "Image quality"]
+    heart = s.sections[0]
+    assert [f.input for f in heart.findings] == ["Fetal heart rate (CTG)"]
+    assert heart.not_assessed == ["Heart ultrasound (no four-chamber image analysed)"]
+
+
+def test_F22_drivers_of_equal_level_are_ordered_heart_first():
+    s = summarize(ScreeningInput(analysis_type="head", plane_status="warn", hc_z_score=2.5, low_reliability=False,
+                                 ctg_class="Suspect"))
+    assert [d.section for d in s.drivers] == ["Heart", "Growth", "Image quality"]
+
+
+def test_F23_heart_image_without_tta_lists_uncertainty_as_not_assessed():
+    s = summarize(ScreeningInput(**{**HEART_NORMAL, "heart_low_reliability": None, "ctg_class": None}))
+    assert s.level == "Routine"
+    assert "Heart measurement uncertainty (TTA not run)" in s.not_assessed
+
+
+def test_F24_nine_rules_documented_and_r3_marked_inactive():
+    assert len(RULES) == 9 and [r.split()[0] for r in RULES] == [f"R{i}" for i in range(1, 10)]
+    assert "NOT ACTIVE" in RULES[2]

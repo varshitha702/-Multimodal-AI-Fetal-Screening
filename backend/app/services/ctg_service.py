@@ -10,18 +10,10 @@ from pathlib import Path
 from backend.app.core.config import REPO_ROOT, Settings
 from backend.app.schemas.ctg import CTGExample, CTGPrediction, ScreeningRequest, ScreeningSummaryResponse
 from ml.ctg import EXAMPLES_PATH, CTGModel
-from ml.fusion import ScreeningInput, summarize
+from ml.fusion import RULES, ScreeningInput, summarize
 
 log = logging.getLogger("fetalai.ctg")
 CTG_METRICS_PATH = REPO_ROOT / "outputs" / "ctg_metrics.json"
-RULES = [
-    "R1 CTG Pathological -> Urgent review (a pathological CTG always escalates)",
-    "R2 CTG Suspect -> Review recommended",
-    "R3 HC below the 3rd or above the 97th INTERGROWTH-21st centile (|z| > 1.88) -> Review recommended",
-    "R4 Plane check did not confirm a trans-thalamic plane -> Review recommended (re-acquire)",
-    "R5 HC measurement flagged low reliability by TTA -> Review recommended (re-scan)",
-    "R6 Everything assessed is unremarkable -> Routine; inputs not provided are listed as not assessed",
-]
 
 
 class CTGService:
@@ -76,4 +68,5 @@ class CTGService:
         s = summarize(ScreeningInput(**req.model_dump()))
         return ScreeningSummaryResponse(
             level=s.level, drivers=[asdict(d) for d in s.drivers], unremarkable=[asdict(d) for d in s.unremarkable],
-            not_assessed=s.not_assessed, rules_version=s.rules_version, rules=RULES, caveats=s.caveats)
+            not_assessed=s.not_assessed, informational=s.informational, sections=[asdict(x) for x in s.sections],
+            rules_version=s.rules_version, rules=RULES, caveats=s.caveats)
