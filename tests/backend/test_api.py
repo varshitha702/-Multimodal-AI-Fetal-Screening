@@ -33,6 +33,7 @@ def make_client(checkpoint_path, **overrides) -> TestClient:
     # By default no plane classifier (gate "unavailable"), so these contract tests never depend on whether a
     # trained plane checkpoint happens to exist in outputs/.
     overrides.setdefault("plane_checkpoint_path", checkpoint_path.parent / "no_plane_model.pth")
+    overrides.setdefault("heart_checkpoint_path", checkpoint_path.parent / "no_heart_model.pth")
     settings = Settings(checkpoint_path=checkpoint_path, device="cpu", **overrides)
     return TestClient(create_app(settings))
 
@@ -74,7 +75,7 @@ def test_T01_health_ok_when_model_loaded(client):
     r = client.get("/api/v1/health")
     assert r.status_code == 200
     assert r.json() == {"status": "ok", "model_loaded": True, "plane_model_loaded": False,
-                        "ctg_model_loaded": True, "version": "1.0.0"}
+                        "ctg_model_loaded": True, "heart_model_loaded": False, "version": "1.0.0"}
 
 
 def test_T02_model_info(client):
@@ -460,3 +461,119 @@ def test_T45_model_info_and_openapi_include_ctg(client):
         "logistic_regression", "random_forest", "xgboost"}
     paths = client.get("/openapi.json").json()["paths"]
     assert {"/api/v1/ctg/predict", "/api/v1/ctg/examples", "/api/v1/screening/summary"} <= set(paths)
+
+
+# --- fetal heart and auto-routing (brief 3) -------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def heart_checkpoint(tmp_path_factory):
+    torch.manual_seed(0)
+    path = tmp_path_factory.mktemp("heart") / "heart_unet.pth"
+    torch.save({"model_state_dict": UNet(out_channels=2).state_dict(), "image_size": 128, "epoch": 7,
+                "architecture": "UNet(base=32, in=1, out=2)", "channels": ["cardiac", "thorax"]}, path)
+    return path
+
+
+@pytest.fixture(scope="module")
+def heart_client(checkpoint, heart_checkpoint):
+    with make_client(checkpoint, heart_checkpoint_path=heart_checkpoint) as c:
+        yield c
+
+
+def post_to(client, path, data: bytes | None = None, content_type="image/png", name="scan.png", **form):
+    form.setdefault("uncertainty", "false")
+    return client.post(path, files={"file": (name, data if data is not None else png_bytes(), content_type)},
+                       data={k: str(v) for k, v in form.items()})
+
+
+def test_T46_health_reports_heart_model(heart_client):
+    assert heart_client.get("/api/v1/health").json()["heart_model_loaded"] is True
+
+
+def test_T47_heart_predict_contract(heart_client):
+    r = post_to(heart_client, "/api/v1/heart/predict")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["image_width"] == 320 and body["image_height"] == 240
+    assert body["ctr_source"] == "single_pass" and body["uncertainty"] is None
+    assert "not established" in body["reference_range"] and "minor axis" in body["ctr_definition"]
+    assert body["ctr"] is None or 0 < body["ctr"] < 2
+    if body["ctr"] is None:  # random weights: no made-up ratio, and the reason is given
+        assert any("detected" in f for f in body["flags"])
+    assert Image.open(io.BytesIO(base64.b64decode(body["overlay_png_base64"]))).size == (320, 240)
+    assert "not a medical device" in body["disclaimer"]
+
+
+def test_T48_heart_predict_with_uncertainty(heart_client):
+    body = post_to(heart_client, "/api/v1/heart/predict", uncertainty="true").json()
+    u = body["uncertainty"]
+    assert u["n_passes"] == 8 and len(u["ctr_passes"]) == 8
+    assert 0 <= u["disagreement_fraction"] <= 1 and u["tta_ms"] > 0
+    assert body["uncertainty_png_base64"]
+
+
+def test_T49_heart_predict_503_without_heart_model(client):
+    r = post_to(client, "/api/v1/heart/predict")
+    assert r.status_code == 503 and r.json()["error"]["code"] == "model_not_loaded"
+
+
+def test_T50_heart_predict_rejects_bad_files(heart_client):
+    assert post_to(heart_client, "/api/v1/heart/predict", b"hello", "text/plain", "x.txt").status_code == 415
+    assert post_to(heart_client, "/api/v1/heart/predict", b"not really a png").status_code == 400
+
+
+def test_T51_analyze_without_plane_classifier_asks_for_a_choice(heart_client):
+    body = post_to(heart_client, "/api/v1/analyze").json()
+    assert body["routing"]["analysis_type"] == "rejected" and body["routing"]["detected"] == "unavailable"
+    assert body["heart"] is None and body["head"] is None
+    assert "choose heart or head" in body["routing"]["message"]
+
+
+def test_T52_analyze_explicit_heart_runs_heart_pipeline(heart_client):
+    body = post_to(heart_client, "/api/v1/analyze", analysis="heart").json()
+    assert body["routing"]["analysis_type"] == "heart" and body["routing"]["overridden"] is True
+    assert body["heart"] is not None and body["head"] is None
+
+
+def test_T53_analyze_explicit_head_runs_head_pipeline(heart_client):
+    body = post_to(heart_client, "/api/v1/analyze", analysis="head", pixel_size_mm=0.1).json()
+    assert body["routing"]["analysis_type"] == "head"
+    assert body["head"]["pixel_size_mm"] == 0.1 and body["heart"] is None
+
+
+def test_T54_analyze_auto_rejects_unrecognised_image(checkpoint, heart_checkpoint, tmp_path):
+    # TT threshold > 1 never passes; a random classifier gives P(thorax) far below the validation heart threshold.
+    with make_client(checkpoint, heart_checkpoint_path=heart_checkpoint,
+                     plane_checkpoint_path=plane_checkpoint(tmp_path, 2.0)) as c:
+        body = post_to(c, "/api/v1/analyze").json()
+    assert body["routing"]["analysis_type"] == "rejected" and body["routing"]["detected"] == "rejected"
+    assert "re-acquire" in body["routing"]["message"]
+    assert body["routing"]["heart_threshold"] > 0.5 and body["plane_check"]["status"] == "warn"
+    assert body["heart"] is None and body["head"] is None
+
+
+def test_T55_analyze_auto_routes_confirmed_head_plane_to_head(checkpoint, heart_checkpoint, tmp_path):
+    with make_client(checkpoint, heart_checkpoint_path=heart_checkpoint,
+                     plane_checkpoint_path=plane_checkpoint(tmp_path, 0.0)) as c:
+        body = post_to(c, "/api/v1/analyze", pixel_size_mm=0.1).json()
+    assert body["routing"]["analysis_type"] == "head" and body["routing"]["overridden"] is False
+    assert body["head"]["plane_check"]["status"] == "pass" and body["head"]["measurement_withheld"] is False
+
+
+def test_T56_analyze_heart_choice_without_heart_model_gives_503(client):
+    assert post_to(client, "/api/v1/analyze", analysis="heart").status_code == 503
+
+
+@pytest.mark.parametrize("form", [{"analysis": "lung"}, {"pixel_size_mm": -1}, {"gestational_age_weeks": 50}])
+def test_T57_analyze_invalid_parameters_422(heart_client, form):
+    assert post_to(heart_client, "/api/v1/analyze", **form).status_code == 422
+
+
+def test_T58_model_info_and_openapi_include_heart_and_routing(heart_client):
+    info = heart_client.get("/api/v1/model-info").json()
+    assert info["heart_model"]["channels"] == ["cardiac", "thorax"]
+    assert info["heart_model"]["test_metrics"]["n"] == 50
+    assert info["routing"]["heart_threshold"] > 0.5
+    paths = heart_client.get("/openapi.json").json()["paths"]
+    assert {"/api/v1/heart/predict", "/api/v1/analyze"} <= set(paths)
+

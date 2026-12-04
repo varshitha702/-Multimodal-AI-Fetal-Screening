@@ -24,6 +24,7 @@ from backend.app.services.image_service import png_base64
 from ml import intergrowth
 from ml.inference import Prediction, Segmenter
 from ml.planes import PlaneClassifier, PlaneResult
+from ml.routing import load_routing_calibration
 from ml.uncertainty import load_calibration, reliability_reasons, tta_predict, uncertainty_overlay
 
 log = logging.getLogger("fetalai.model")
@@ -47,6 +48,7 @@ class ModelService:
         self.planes: PlaneClassifier | None = None
         self.plane_load_error: str | None = None
         self.uncertainty_calibration: dict | None = None
+        self.routing_calibration: dict | None = None
 
     @property
     def ready(self) -> bool:
@@ -66,6 +68,7 @@ class ModelService:
             self.load_error = f"{type(exc).__name__}: {exc}"
             log.exception("model not loaded")
         self._load_planes()
+        self.routing_calibration = load_routing_calibration()
         self.uncertainty_calibration = load_calibration()
         if self.uncertainty_calibration is None:
             log.warning("no uncertainty calibration; the low-reliability flag is disabled")
@@ -141,11 +144,15 @@ class ModelService:
             }
         return info
 
-    def plane_check(self, gray: np.ndarray, override: bool = False) -> PlaneCheck:
-        """Run the standard-plane classifier and turn its result into the API block."""
+    def classify(self, gray: np.ndarray) -> PlaneResult | None:
+        """Raw calibrated plane-classifier output (None when the classifier is not loaded)."""
+        return None if self.planes is None else self.planes.check(gray)
+
+    def plane_check(self, gray: np.ndarray, override: bool = False, result: PlaneResult | None = None) -> PlaneCheck:
+        """Run the standard-plane classifier (or reuse ``result``) and turn its result into the API block."""
         if self.planes is None:
             return PlaneCheck(status="unavailable", message="Plane classifier not loaded; plane check skipped.")
-        r = self.planes.check(gray)
+        r = result or self.planes.check(gray)
         return PlaneCheck(
             status="pass" if r.passed else "warn", plane=r.plane, plane_confidence=round(r.plane_confidence, 4),
             brain_subplane=r.brain_subplane,
@@ -177,9 +184,9 @@ class ModelService:
 
     def predict(self, gray: np.ndarray, pixel_size_mm: float | None,
                 gestational_age_weeks: float | None = None, override_plane_check: bool = False,
-                uncertainty: bool = True) -> PredictionResponse:
+                uncertainty: bool = True, plane_result: PlaneResult | None = None) -> PredictionResponse:
         t0 = time.perf_counter()
-        plane = self.plane_check(gray, override_plane_check)
+        plane = self.plane_check(gray, override_plane_check, plane_result)
         withheld = plane.status == "warn" and not override_plane_check
         pred = self.segmenter.predict(gray, pixel_size_mm)
         if withheld:  # still segment (to show the outline) but do not report a measurement on the wrong plane

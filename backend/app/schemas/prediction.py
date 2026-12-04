@@ -16,6 +16,7 @@ class HealthResponse(BaseModel):
     model_loaded: bool
     plane_model_loaded: bool = Field(description="Standard-plane classifier loaded (quality gate active)")
     ctg_model_loaded: bool = Field(description="CTG classifier loaded (CTG endpoints available)")
+    heart_model_loaded: bool = Field(default=False, description="Heart model loaded (heart pipeline available)")
     version: str
 
 
@@ -36,6 +37,8 @@ class ModelInfo(BaseModel):
     uncertainty: dict | None = Field(
         default=None, description="TTA reliability thresholds (validation) and held-out test evaluation, if available")
     ctg_classifier: dict | None = Field(default=None, description="CTG XGBoost model and held-out test metrics")
+    heart_model: dict | None = Field(default=None, description="Heart/thorax U-Net and held-out FOCUS test metrics")
+    routing: dict | None = Field(default=None, description="Heart / head / re-acquire routing thresholds (validation)")
     disclaimer: str = DISCLAIMER
 
 
