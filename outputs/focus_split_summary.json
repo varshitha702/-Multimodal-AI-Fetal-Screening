@@ -1,0 +1,72 @@
+{
+  "source": "FOCUS (Zenodo 10.5281/zenodo.14597550, CC BY 4.0), official split + leakage fixes",
+  "images_total": 300,
+  "images_kept": 296,
+  "matched_to_fetal_planes_db": 300,
+  "patients": 215,
+  "dropped": [
+    {
+      "image": "training/images/021.png",
+      "drop_reason": "duplicate of testing/images/008.png"
+    },
+    {
+      "image": "training/images/022.png",
+      "drop_reason": "duplicate of training/images/020.png"
+    },
+    {
+      "image": "training/images/040.png",
+      "drop_reason": "duplicate of training/images/039.png"
+    },
+    {
+      "image": "training/images/109.png",
+      "drop_reason": "duplicate of training/images/108.png"
+    }
+  ],
+  "duplicate_annotation_ctr_diffs": [
+    0.0138,
+    0.0377,
+    0.0124,
+    0.0023
+  ],
+  "splits": {
+    "train": {
+      "images": 196,
+      "patients": 143,
+      "ctr_mean": 0.4463,
+      "ctr_min": 0.3481,
+      "ctr_max": 0.5772,
+      "ctar_mean": 0.2448,
+      "plane_model_split": {
+        "train": 106,
+        "test": 78,
+        "val": 12
+      }
+    },
+    "val": {
+      "images": 50,
+      "patients": 35,
+      "ctr_mean": 0.4603,
+      "ctr_min": 0.3634,
+      "ctr_max": 0.5497,
+      "ctar_mean": 0.2524,
+      "plane_model_split": {
+        "test": 34,
+        "train": 11,
+        "val": 5
+      }
+    },
+    "test": {
+      "images": 50,
+      "patients": 37,
+      "ctr_mean": 0.4339,
+      "ctr_min": 0.3389,
+      "ctr_max": 0.5605,
+      "ctar_mean": 0.2328,
+      "plane_model_split": {
+        "train": 37,
+        "test": 11,
+        "val": 2
+      }
+    }
+  }
+}
