@@ -8,18 +8,18 @@ Raw logs: `docs/evidence/pytest_run.txt`, `docs/evidence/frontend_smoke_run.txt`
 
 | Suite | Tool | Cases | Passed | Failed | Skipped |
 |---|---|---|---|---|---|
-| Backend API (T01–T58) | pytest + FastAPI TestClient | 77 (T18, T24 ×4; T40 ×8; T44 ×5; T57 ×3 inputs) | 77 | 0 | 0 |
+| Backend API (T01–T61) | pytest + FastAPI TestClient | 83 (T18, T24 ×4; T40 ×8; T44 ×5; T57 ×3; T61 ×4 inputs) | 83 | 0 | 0 |
 | Routing (R01–R07) | pytest | 7 | 7 | 0 | 0 |
 | ML unit / integration (U01–U32) | pytest | 32 | 32 | 0 | 0 |
 | Plane quality gate (P01–P13) | pytest | 13 | 13 | 0 | 0 |
 | TTA uncertainty (Q01–Q09) | pytest | 14 (Q01 has 6 transforms) | 14 | 0 | 0 |
 | CTG branch (C01–C08) | pytest | 8 | 8 | 0 | 0 |
-| Screening summary rules (F01–F14) | pytest | 16 (F05, F07 ×2) | 16 | 0 | 0 |
+| Fetal health summary rules (F01–F24) | pytest | 28 (F05, F07 ×2; F16 ×3) | 28 | 0 | 0 |
 | Fetal heart: FOCUS split, CTR, segmentation, TTA (H01–H20) | pytest | 20 | 20 | 0 | 0 |
 | INTERGROWTH-21st verification (G01–G08) | pytest | 14 (incl. all 189 published table cells) | 14 | 0 | 0 |
 | Frontend smoke (S1–S3) | `node --test` against `next start` | 3 | 3 | 0 | 0 |
 | End-to-end UI (E01–E21) | Playwright + Chrome, live backend and GPU models | 21 | 21 | 0 | 0 |
-| **Total** | | **225** | **225** | **0** | **0** |
+| **Total** | | **243** | **243** | **0** | **0** |
 
 Feature A (standard-plane gate) added T26–T32, P01–P13 and the plane steps in E03, E04, E12 and E13;
 Feature B (TTA uncertainty) added T33–T38, Q01–Q09 and E13–E15. The Python suite is **117 passed** locally
@@ -29,7 +29,7 @@ Feature C (CTG + screening summary) added T39–T45, C01–C08, F01–F14 and E1
 **159 passed** locally (`docs/evidence/pytest_run.txt`). The CTG model is committed, so the CTG API and model
 tests also run in CI; only C07–C08 need the raw `CTG.xls` (skipped in CI like the other *data* tests).
 
-Brief 3 step 1 (fetal heart) added H01–H20; step 2 (routing + API) added R01–R07 and T46–T58. The Python suite is **201 passed** locally (4 Dec 2026). H08 needs the committed split only; H09 and H18 need the FOCUS images (skipped in CI like the other *data* tests).
+Brief 3 step 1 (fetal heart) added H01–H20; step 2 (routing + API) added R01–R07 and T46–T58; step 3 (Fetal health summary) rewrote F01–F14 for the new rule numbers and added F15–F24 and T59–T61. The Python suite is **219 passed** locally (4 Dec 2026). H08 needs the committed split only; H09 and H18 need the FOCUS images (skipped in CI like the other *data* tests).
 
 Static checks: `ruff check .` (Python) clean; `npm run lint`, `npm run typecheck`, `npm run build` clean.
 
@@ -112,6 +112,9 @@ python scripts/ui_e2e.py
 | T56 | Negative | `/analyze` heart choice without heart checkpoint | 503 | Pass |
 | T57 | Negative | `analysis=lung`, pixel size −1, GA 50 (×3) | 422 | Pass |
 | T58 | Normal | `/model-info`, `/openapi.json` | `heart_model` (channels, FOCUS test n = 50), `routing` threshold; new paths documented | Pass |
+| T59 | Normal | `POST /health-summary`, heart image + normal CTG + low CTR reliability | Review recommended; sections Heart → Growth → Image quality; R5 driver; CTR ± SD as information | Pass |
+| T60 | Normal | Same body to `/screening/summary` | Identical response (alias) | Pass |
+| T61 | Negative | `analysis_type=lung`, CTR 0 / 3, CTR SD −0.1 (×4) | 422 | Pass |
 
 The API tests use random-weight checkpoints written to a temp folder, so the gate outcome is forced through the
 stored threshold (0 → always pass, 1.01 → always warn). They test the contract, not classifier accuracy.
@@ -215,24 +218,34 @@ intergrowth21.com `grow_fetal-zs_hc_table.pdf`).
 | C07 | *data*: 2,126 records, NSP counts 1,655 / 295 / 176, AC is a per-second rate | Pass |
 | C08 | *data*: committed split equals the regenerated split | Pass |
 
-## Screening summary test cases (`tests/test_fusion.py`)
+## Fetal health summary test cases (`tests/test_fusion.py`)
 
 | ID | Case | Result |
 |---|---|---|
-| F01 | All inputs unremarkable → Routine, nothing missing | Pass |
+| F01 | Head image, all inputs unremarkable → Routine; the CTR is listed as not assessed | Pass |
 | F02 | R1: pathological CTG → Urgent review | Pass |
-| F03 | R1 wins over R3/R4/R5 and is listed first | Pass |
+| F03 | R1 wins over R6/R7/R8 and is listed first | Pass |
 | F04 | R2: suspect CTG → Review recommended | Pass |
-| F05 | R3: HC z −1.9 / +2.4 → Review recommended (×2) | Pass |
-| F06 | R3 boundary: \|z\| = 1.88 stays Routine | Pass |
-| F07 | R4: plane warn with withheld / overridden measurement (×2) | Pass |
-| F08 | R5: low reliability → Review recommended | Pass |
+| F05 | R6: HC z −1.9 / +2.4 → Review recommended, section Growth (×2) | Pass |
+| F06 | R6 boundary: \|z\| = 1.88 stays Routine | Pass |
+| F07 | R7: plane warn with withheld / overridden measurement (×2) | Pass |
+| F08 | R8: HC low reliability → Review recommended | Pass |
 | F09 | Missing inputs are listed as not assessed, not assumed normal | Pass |
 | F10 | Ultrasound only and CTG only | Pass |
-| F11 | No input → Insufficient data | Pass |
+| F11 | No input → Insufficient data (4 items not assessed) | Pass |
 | F12 | Unavailable plane check → not assessed | Pass |
-| F13 | Caveat states that the data come from different patients | Pass |
-| F14 | Unknown CTG class / plane status rejected | Pass |
+| F13 | Caveats: different patients (FOCUS, HC18, FETAL_PLANES_DB, UCI) and no CTR reference range | Pass |
+| F14 | Unknown CTG class / plane status / analysis type rejected | Pass |
+| F15 | Heart image: Routine; CTR ± SD reported as information only ("reference range not established") | Pass |
+| F16 | R3 not active: CTR 0.2 / 0.44 / 0.75 all keep the level (×3) | Pass |
+| F17 | R4: heart image without heart/thorax → Review recommended, no CTR reported | Pass |
+| F18 | R5: CTR low reliability → Review recommended | Pass |
+| F19 | Pathological CTG still escalates with a heart image (R1 before R5) | Pass |
+| F20 | R7: view not recognised → Review recommended; CTR not assessed | Pass |
+| F21 | Sections are Heart → Growth → Image quality, each with its own not-assessed list | Pass |
+| F22 | Drivers of equal level are ordered heart first | Pass |
+| F23 | Heart image without TTA lists the heart uncertainty as not assessed | Pass |
+| F24 | Nine rules documented; R3 marked NOT ACTIVE | Pass |
 
 ## Fetal heart test cases (`tests/test_focus.py`, `tests/test_heart.py`)
 

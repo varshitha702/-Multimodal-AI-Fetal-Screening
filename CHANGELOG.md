@@ -18,6 +18,11 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - API: `POST /api/v1/analyze` (auto-routing, user override) and `POST /api/v1/heart/predict`; `heart_model_loaded`
   in `/health`; `heart_model` and `routing` in `/model-info`. `/predict` is unchanged (backwards compatible).
   Docker, the demo bundle and the launcher include the heart checkpoint. Tests R01–R07, T46–T58.
+- **Fetal health summary (heart first):** rules R1–R9 in three sections, Heart (CTG heart-rate class, CTR) →
+  Growth (HC centile) → Image quality. New: R3 abnormal CTR (documented, not active: no reference range), R4 heart
+  not found, R5 CTR low reliability, R7 now also covers views the router rejects. `POST /api/v1/health-summary`
+  (`/screening/summary` kept as an alias); response adds `title`, `sections`, `informational` and a `section` per
+  driver. Tests F01–F24 (rewritten for the new numbering), T59–T61.
 
 ## [Unreleased] - brief 2 (differentiating features)
 

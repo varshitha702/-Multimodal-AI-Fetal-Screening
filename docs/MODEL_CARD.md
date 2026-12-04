@@ -450,26 +450,34 @@ but misses more Suspect records.
 accelerations (AC) and ASTV; Suspect by ALTV and AC. Figures: `docs/screenshots/ctg_confusion.png`,
 `docs/screenshots/ctg_shap_pathological.png`.
 
-## Screening summary (`ml/fusion.py`)
+## Fetal health summary (`ml/fusion.py`, brief 3: heart first)
 
-Decision-level, **rule-based** fusion of the four outputs, most severe level wins:
+Decision-level, **rule-based** fusion, organised in three sections shown in this order: **Heart** (CTG fetal
+heart-rate class, ultrasound cardiothoracic ratio) → **Growth** (HC centile) → **Image quality** (view
+recognised, plane check, measurement reliability). The most severe level wins; drivers of equal level are listed
+heart first.
 
-| Rule | Condition | Level |
-|---|---|---|
-| R1 | CTG Pathological | **Urgent review** (always escalates) |
-| R2 | CTG Suspect | Review recommended |
-| R3 | HC below the 3rd or above the 97th INTERGROWTH-21st centile (\|z\| > 1.88) | Review recommended |
-| R4 | Plane check did not confirm a trans-thalamic plane | Review recommended (re-acquire) |
-| R5 | TTA flags the HC measurement as low reliability | Review recommended (re-scan) |
-| R6 | Everything assessed is unremarkable | Routine |
+| Rule | Section | Condition | Level |
+|---|---|---|---|
+| R1 | Heart | CTG Pathological | **Urgent review** (always escalates) |
+| R2 | Heart | CTG Suspect | Review recommended |
+| R3 | Heart | CTR outside a cited reference range | Review recommended: **not active**, no reference range is established, so the CTR is reported for information only |
+| R4 | Heart | Heart image, but heart or thorax not found (no CTR) | Review recommended (re-acquire) |
+| R5 | Heart | TTA flags the CTR as low reliability | Review recommended (re-scan) |
+| R6 | Growth | HC below the 3rd or above the 97th INTERGROWTH-21st centile (\|z\| > 1.88) | Review recommended |
+| R7 | Image quality | View not recognised by routing, or trans-thalamic plane not confirmed on a head image | Review recommended (re-acquire) |
+| R8 | Image quality | TTA flags the HC as low reliability | Review recommended (re-scan) |
+| R9 | all | Everything assessed is unremarkable | Routine |
 
-Inputs that were not provided are listed as **not assessed**, never assumed normal; with no input at all the
-level is "Insufficient data". Each response names the rules that fired.
+Inputs that were not provided are listed as **not assessed** in their section, never assumed normal (a heart
+image leaves the HC centile "not assessed"; a head image leaves the CTR "not assessed"); with no input at all the
+level is "Insufficient data". The CTR appears under `informational` with "reference range not established".
+Rules R1, R2, R6–R9 are the brief-2 rules R1–R6 renumbered; R3–R5 are new (ADR-0011).
 
-**Important limitation.** The ultrasound datasets (HC18, FETAL_PLANES_DB) and the CTG dataset (UCI) come from
-**different patients**. There is no paired record of a fetus's scan and CTG, so the fusion cannot be learned
-or calibrated, and the combined level has no measured accuracy. The rules are illustrative, chosen to be
-transparent and conservative (a pathological CTG can never be "reassured" by a normal scan). Learned
+**Important limitation.** The heart dataset (FOCUS), the head datasets (HC18, FETAL_PLANES_DB) and the CTG dataset
+(UCI) come from **different patients**. There is no paired record of a fetus's scans and CTG, so the fusion cannot
+be learned or calibrated, and the combined level has no measured accuracy. The rules are illustrative, chosen to
+be transparent and conservative (a pathological CTG can never be "reassured" by a normal scan). Learned
 (feature-level) fusion and its calibration are Phase-2 work and need paired clinical data with ethics approval.
 
 ## Limitations of the CTG branch
