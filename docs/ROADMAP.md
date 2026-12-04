@@ -23,6 +23,17 @@
 | **B. Measurement uncertainty** (8-pass test-time augmentation, HC ± SD, uncertainty map, validation-chosen low-reliability flag) | Done | `docs/MODEL_CARD.md` addendum (Spearman ρ 0.27, flagged MAE 3.68 vs 1.99 mm), ADR-0007 |
 | **C. CTG branch + rule-based screening summary** (XGBoost vs LR/RF, SHAP, `/ctg/predict`, `/screening/summary`, CTG form, summary card) | Done | `docs/MODEL_CARD.md` (CTG macro-F1 0.963, Pathological recall 27/27), ADR-0008 |
 
+## Brief 3: heart first (guide's change request, 4 Dec 2026)
+
+| Item | Status | Evidence |
+|---|---|---|
+| **1. Fetal heart**: FOCUS dataset, leakage-safe patient split, two-channel heart/thorax U-Net, CTR and CTAR as FOCUS defines them, TTA ± SD | Done (PR #18) | Dice heart 0.920 / thorax 0.948, P_CTR 91.1 % (published U-Net 90.2 %), CTR MAE 0.038; `docs/MODEL_CARD.md`, ADR-0010 |
+| **2. Routing** heart / head / re-acquire with the calibrated plane classifier; `/analyze`, `/heart/predict` | Done (PR #19) | 96.8 % of unseen FOCUS images → heart, 0.4 % false heart; `outputs/routing_metrics.json` |
+| **3. Fetal health summary**, heart first, rules R1–R9 | Done (PR #20) | `ml/fusion.py`, F01–F24, ADR-0011 |
+| **4. Website** rebrand "Fetal Heart & Health Screening", heart-first flow, dataset samples, CTG as one recording | Done (PR #21, #22) | E01–E24, `docs/screenshots/ui_heart_result.png` |
+| **5. Docs, paper figures and tables, handoff** | Done | `docs/paper_figures/`, `docs/paper_tables.md`, `docs/HANDOFF.md` |
+| Abnormal-CTR flag (rule R3) | **Cut**: no accessible primary source gives a reference range for this ratio | R3 documented, not active |
+| Second heart dataset / four-chamber-specific view check (e.g. first-trimester heart views) | **Moved to Phase 2**: no verified download and licence; FETAL_PLANES_DB has no cardiac-view labels | ADR-0010 |
 
 ## Phase 2 (remaining 30 %)
 
@@ -42,3 +53,8 @@
 7. **Persistence and security.** PostgreSQL history of analyses, JWT authentication, audit log.
 8. **Deployment.** Cloud deployment of the Docker Compose stack (GPU image optional).
 9. **Usability study** with clinicians (task-based evaluation of the UI and report).
+10. **Heart, next steps.** Find or collect a cited CTR reference range and activate rule R3 with a unit test;
+    add a four-chamber-specific view check (needs cardiac-view labels); multi-seed / 10-run training to compare
+    fairly with the published FOCUS baseline; investigate the +0.027 CTR bias seen on test (not on validation);
+    end-diastole frame selection from cine loops.
+
