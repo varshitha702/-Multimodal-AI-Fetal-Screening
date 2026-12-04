@@ -127,7 +127,7 @@ function InputTiles() {
 
 function RuleLadder({ s }: { s: ScreeningSummary }) {
   const fired = new Set(s.drivers.map((d) => d.rule));
-  if (s.level === "Routine") fired.add("R6");
+  if (s.level === "Routine") fired.add("R9");
   return (
     <div className="panel p-5" data-testid="rule-ladder">
       <p className="flex items-center gap-2 font-display text-sm font-semibold">
