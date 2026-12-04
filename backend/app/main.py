@@ -15,12 +15,14 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.api.v1.ctg_routes import router as ctg_router
+from backend.app.api.v1.heart_routes import router as heart_router
 from backend.app.api.v1.routes import router
 from backend.app.core.config import Settings, get_settings
 from backend.app.core.errors import register_exception_handlers
 from backend.app.core.logging import configure_logging
 from backend.app.schemas.prediction import DISCLAIMER
 from backend.app.services.ctg_service import CTGService
+from backend.app.services.heart_service import HeartService
 from backend.app.services.model_service import ModelService
 
 log = logging.getLogger("fetalai.api")
@@ -39,14 +41,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ctg = CTGService(settings)
         ctg.load()
         app.state.ctg_service = ctg
+        heart = HeartService(settings)
+        heart.load()
+        app.state.heart_service = heart
         yield
         log.info("shutdown")
 
     app = FastAPI(
         title=settings.app_name,
         version=settings.version,
-        description=("Standard-plane check, fetal head segmentation and HC measurement with uncertainty (ultrasound), "
-                     "CTG classification with SHAP, and a rule-based screening summary.\n\n"
+        description=("Fetal Heart & Health Screening. Ultrasound: automatic routing (heart / head / re-acquire), heart "
+                     "and thorax segmentation with the cardiothoracic ratio, fetal head segmentation and HC, both with "
+                     "uncertainty. CTG classification with SHAP, and a rule-based fetal health summary.\n\n"
                      f"**{DISCLAIMER}**"),
         lifespan=lifespan,
     )
@@ -72,6 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(app)
     app.include_router(router)
     app.include_router(ctg_router)
+    app.include_router(heart_router)
     return app
 
 

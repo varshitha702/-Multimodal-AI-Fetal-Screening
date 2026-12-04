@@ -1,0 +1,109 @@
+{
+  "heart_threshold": 0.9236,
+  "tt_threshold": 0.1379036158323288,
+  "fetal_planes_db_test_by_true_class": {
+    "Fetal abdomen": {
+      "heart": 2,
+      "head": 1,
+      "rejected": 355,
+      "n": 358
+    },
+    "Fetal brain": {
+      "heart": 0,
+      "head": 1003,
+      "rejected": 469,
+      "n": 1472
+    },
+    "Fetal femur": {
+      "heart": 0,
+      "head": 0,
+      "rejected": 524,
+      "n": 524
+    },
+    "Fetal thorax": {
+      "heart": 560,
+      "head": 0,
+      "rejected": 100,
+      "n": 660
+    },
+    "Maternal cervix": {
+      "heart": 0,
+      "head": 0,
+      "rejected": 645,
+      "n": 645
+    },
+    "Other": {
+      "heart": 17,
+      "head": 7,
+      "rejected": 1588,
+      "n": 1612
+    }
+  },
+  "thorax_test_routed_to_heart": {
+    "n": 660,
+    "fraction": 0.8485,
+    "routes": {
+      "heart": 560,
+      "head": 0,
+      "rejected": 100
+    }
+  },
+  "non_thorax_test_routed_to_heart": {
+    "n": 4611,
+    "fraction": 0.0041,
+    "routes": {
+      "heart": 19,
+      "head": 1011,
+      "rejected": 3581
+    }
+  },
+  "trans_thalamic_test_routed_to_head": {
+    "n": 765,
+    "fraction": 0.9556,
+    "routes": {
+      "heart": 0,
+      "head": 731,
+      "rejected": 34
+    }
+  },
+  "focus_unseen_by_plane_model_routed_to_heart": {
+    "n": 123,
+    "fraction": 0.9675,
+    "routes": {
+      "heart": 119,
+      "head": 0,
+      "rejected": 4
+    }
+  },
+  "focus_seen_by_plane_model_routed_to_heart": {
+    "n": 173,
+    "fraction": 0.9942,
+    "routes": {
+      "heart": 172,
+      "head": 0,
+      "rejected": 1
+    }
+  },
+  "focus_test_split_routed_to_heart": {
+    "n": 50,
+    "fraction": 1.0,
+    "routes": {
+      "heart": 50,
+      "head": 0,
+      "rejected": 0
+    }
+  },
+  "hc18_test_routes": {
+    "n": 151,
+    "fraction": 0.5828,
+    "routes": {
+      "heart": 1,
+      "head": 88,
+      "rejected": 62
+    }
+  },
+  "focus_unseen_p_thorax": {
+    "median": 0.9965,
+    "min": 0.6023
+  }
+}

@@ -8,7 +8,8 @@ Raw logs: `docs/evidence/pytest_run.txt`, `docs/evidence/frontend_smoke_run.txt`
 
 | Suite | Tool | Cases | Passed | Failed | Skipped |
 |---|---|---|---|---|---|
-| Backend API (T01–T45) | pytest + FastAPI TestClient | 62 (T18, T24 ×4; T40 ×8; T44 ×5 inputs) | 62 | 0 | 0 |
+| Backend API (T01–T58) | pytest + FastAPI TestClient | 77 (T18, T24 ×4; T40 ×8; T44 ×5; T57 ×3 inputs) | 77 | 0 | 0 |
+| Routing (R01–R07) | pytest | 7 | 7 | 0 | 0 |
 | ML unit / integration (U01–U32) | pytest | 32 | 32 | 0 | 0 |
 | Plane quality gate (P01–P13) | pytest | 13 | 13 | 0 | 0 |
 | TTA uncertainty (Q01–Q09) | pytest | 14 (Q01 has 6 transforms) | 14 | 0 | 0 |
@@ -18,7 +19,7 @@ Raw logs: `docs/evidence/pytest_run.txt`, `docs/evidence/frontend_smoke_run.txt`
 | INTERGROWTH-21st verification (G01–G08) | pytest | 14 (incl. all 189 published table cells) | 14 | 0 | 0 |
 | Frontend smoke (S1–S3) | `node --test` against `next start` | 3 | 3 | 0 | 0 |
 | End-to-end UI (E01–E21) | Playwright + Chrome, live backend and GPU models | 21 | 21 | 0 | 0 |
-| **Total** | | **203** | **203** | **0** | **0** |
+| **Total** | | **225** | **225** | **0** | **0** |
 
 Feature A (standard-plane gate) added T26–T32, P01–P13 and the plane steps in E03, E04, E12 and E13;
 Feature B (TTA uncertainty) added T33–T38, Q01–Q09 and E13–E15. The Python suite is **117 passed** locally
@@ -28,7 +29,7 @@ Feature C (CTG + screening summary) added T39–T45, C01–C08, F01–F14 and E1
 **159 passed** locally (`docs/evidence/pytest_run.txt`). The CTG model is committed, so the CTG API and model
 tests also run in CI; only C07–C08 need the raw `CTG.xls` (skipped in CI like the other *data* tests).
 
-Brief 3 step 1 (fetal heart) added H01–H20. The Python suite is **179 passed** locally (4 Dec 2026). H08 needs the committed split only; H09 and H18 need the FOCUS images (skipped in CI like the other *data* tests).
+Brief 3 step 1 (fetal heart) added H01–H20; step 2 (routing + API) added R01–R07 and T46–T58. The Python suite is **201 passed** locally (4 Dec 2026). H08 needs the committed split only; H09 and H18 need the FOCUS images (skipped in CI like the other *data* tests).
 
 Static checks: `ruff check .` (Python) clean; `npm run lint`, `npm run typecheck`, `npm run build` clean.
 
@@ -98,6 +99,19 @@ python scripts/ui_e2e.py
 | T43 | Normal | Summary with plane warn + withheld + Pathological CTG | Drivers R1 then R4; HC centile not assessed; 6 rules; caveat; disclaimer | Pass |
 | T44 | Negative | Summary with invalid CTG class, plane status, centile 120, probability 1.5, unknown field | 422 (×5) | Pass |
 | T45 | Normal | `/model-info`, `/openapi.json` | `ctg_classifier` with test macro-F1 > 0.9 and 3-model comparison; CTG and summary paths documented | Pass |
+| T46 | Normal | `GET /health` with a heart checkpoint | `heart_model_loaded=true` | Pass |
+| T47 | Normal | `POST /heart/predict`, random-weight heart model | 200; sizes, `ctr_source`, reference note, CTR definition; no ratio without both structures (flag says why) | Pass |
+| T48 | Normal | `/heart/predict` with `uncertainty=true` | 8 passes, per-pass CTRs, disagreement in [0, 1], heat map | Pass |
+| T49 | Negative | `/heart/predict` without heart checkpoint | 503 `model_not_loaded` | Pass |
+| T50 | Negative | `/heart/predict` text file / corrupt PNG | 415 / 400 | Pass |
+| T51 | Boundary | `POST /analyze` without plane classifier | `rejected`, `detected=unavailable`, asks for an explicit choice | Pass |
+| T52 | Normal | `/analyze` with `analysis=heart` | heart block, `overridden=true` | Pass |
+| T53 | Normal | `/analyze` with `analysis=head` | head block (the `/predict` response) | Pass |
+| T54 | Normal | `/analyze` auto, gate never passes, low P(thorax) | `rejected` with re-acquire message, no result blocks | Pass |
+| T55 | Normal | `/analyze` auto, gate always passes | `head`, plane check pass, measurement not withheld | Pass |
+| T56 | Negative | `/analyze` heart choice without heart checkpoint | 503 | Pass |
+| T57 | Negative | `analysis=lung`, pixel size −1, GA 50 (×3) | 422 | Pass |
+| T58 | Normal | `/model-info`, `/openapi.json` | `heart_model` (channels, FOCUS test n = 50), `routing` threshold; new paths documented | Pass |
 
 The API tests use random-weight checkpoints written to a temp folder, so the gate outcome is forced through the
 stored threshold (0 → always pass, 1.01 → always warn). They test the contract, not classifier accuracy.
@@ -244,6 +258,18 @@ intergrowth21.com `grow_fetal-zs_hc_table.pdf`).
 | H18 | *data*: dataset masks non-empty after resizing and augmentation; heart smaller than thorax | Pass |
 | H19 | Heart TTA runs all 8 passes and returns per-structure SD maps | Pass |
 | H20 | Reliability reasons use the validation thresholds; no calibration → no flag | Pass |
+
+## Routing test cases (`tests/test_routing.py`)
+
+| ID | Case | Result |
+|---|---|---|
+| R01 | Confirmed trans-thalamic head plane → head | Pass |
+| R02 | Confident thorax → heart | Pass |
+| R03 | Heart threshold boundary is inclusive (exactly at threshold → heart, just below → re-acquire) | Pass |
+| R04 | Other planes → re-acquire, message names the plane | Pass |
+| R05 | Explicit user choice overrides and keeps the detection; unknown choice rejected | Pass |
+| R06 | Threshold rule keeps the target recall (8 of 10 at 80 %) | Pass |
+| R07 | Committed calibration meets its rule (validation thorax recall ≥ 95 %, < 2 % non-thorax to heart) | Pass |
 
 ## Frontend smoke test (`frontend/tests/smoke.test.mjs`)
 

@@ -1,0 +1,10 @@
+{
+  "rule": "highest P(thorax) threshold with thorax recall >= 95% on the plane model's validation split; head first (TT gate), then heart, else re-acquire",
+  "heart_threshold": 0.9236,
+  "tt_threshold": 0.1379036158323288,
+  "validation": {
+    "thorax_images": 124,
+    "thorax_recall": 0.9516,
+    "non_thorax_routed_to_heart": 0.0055
+  }
+}

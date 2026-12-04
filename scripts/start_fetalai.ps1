@@ -14,11 +14,11 @@ function Fail($msg) {
 
 # ---------------------------------------------------------------- 1. model files
 Step "Checking model files"
-$models = @("outputs\hc18_unet_best.pth", "outputs\plane_classifier_best.pth", "outputs\ctg_xgb.json")
+$models = @("outputs\hc18_unet_best.pth", "outputs\plane_classifier_best.pth", "outputs\heart_unet_best.pth", "outputs\ctg_xgb.json")
 foreach ($m in $models) {
     if (-not (Test-Path $m)) { Fail "Missing $m. Copy the outputs folder from the original laptop (the .pth files are not in git)." }
 }
-Write-Host "  all three models present"
+Write-Host "  all four models present"
 
 # ---------------------------------------------------------------- 2. Python environment
 $VenvPy = Join-Path $Root ".venv\Scripts\python.exe"

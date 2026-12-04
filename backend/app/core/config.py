@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     plane_checkpoint_path: Path = REPO_ROOT / "outputs" / "plane_classifier_best.pth"
     # CTG NSP classifier (XGBoost, committed); the CTG endpoints return 503 if it is missing.
     ctg_model_path: Path = REPO_ROOT / "outputs" / "ctg_xgb.json"
+    # Fetal heart (FOCUS) two-channel U-Net; the heart endpoints return 503 if it is missing.
+    heart_checkpoint_path: Path = REPO_ROOT / "outputs" / "heart_unet_best.pth"
     device: str | None = Field(default=None, description="'cuda', 'cpu' or None for automatic")
     max_upload_mb: float = 10.0
     min_image_side: int = 64

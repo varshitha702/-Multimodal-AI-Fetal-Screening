@@ -8,6 +8,8 @@ Base URL (local): `http://localhost:8000`. Interactive docs: `/docs` (Swagger UI
 
 | Method | Path | Purpose |
 |---|---|---|
+| POST | `/api/v1/analyze` | **Start here.** What does the image show? Routes to the heart pipeline (CTR), the head pipeline (HC) or "re-acquire"; the user can force `heart` or `head` |
+| POST | `/api/v1/heart/predict` | Heart and thorax segmentation on a four-chamber view → cardiothoracic ratio (CTR ± SD), area ratio, overlay |
 | GET | `/api/v1/health` | Liveness and readiness (`ok`, or `degraded` if the model is not loaded) |
 | GET | `/api/v1/model-info` | Architecture, checkpoint, validation Dice, held-out test metrics |
 | POST | `/api/v1/predict` | **Plane check**, then segment the fetal head, measure head circumference, optional GA centile, **HC ± SD by test-time augmentation** |
@@ -20,12 +22,60 @@ Base URL (local): `http://localhost:8000`. Interactive docs: `/docs` (Swagger UI
 ### GET /api/v1/health
 
 ```json
-{ "status": "ok", "model_loaded": true, "plane_model_loaded": true, "ctg_model_loaded": true, "version": "1.0.0" }
+{ "status": "ok", "model_loaded": true, "plane_model_loaded": true, "ctg_model_loaded": true,
+  "heart_model_loaded": true, "version": "1.0.0" }
 ```
 
 Always returns 200 while the process is up; `status` is `"degraded"` when the segmentation checkpoint failed to
 load. `plane_model_loaded` is `false` when the plane classifier is missing; the API then still measures and
 every response reports the plane check as `unavailable`.
+
+### POST /api/v1/analyze (auto-routing, heart first)
+
+`multipart/form-data`: `file` (PNG/JPEG, ≤ 10 MB), `analysis` = `auto` (default) | `heart` | `head`,
+`pixel_size_mm` and `gestational_age_weeks` (head images only, same ranges as `/predict`), `uncertainty`
+(default `true`). Decision (`ml/routing.py`) from the calibrated plane classifier:
+
+1. trans-thalamic head plane (TT gate passes) → `head`: the full `/predict` response in `head`;
+2. else P(Fetal thorax) ≥ **0.9236** (chosen on the plane model's validation split: highest threshold with thorax
+   recall ≥ 95 %) → `heart`: the `/heart/predict` response in `heart`;
+3. else → `rejected`, `heart` and `head` are `null`, `routing.message` says what the image looks like.
+
+`analysis=heart` or `head` is the user's explicit choice: it overrides detection (`routing.overridden = true`,
+`routing.detected` keeps what the classifier chose), and `head` also overrides the trans-thalamic gate. Without a
+plane classifier, `auto` returns `rejected` with `detected = "unavailable"` and asks for an explicit choice.
+503 if the chosen pipeline's model is not loaded; 400/413/415/422 as for `/predict`.
+
+Real result for FOCUS test image `testing/images/050.png` (abridged; local GPU server):
+
+```json
+{ "routing": { "analysis_type": "heart", "detected": "heart", "requested": "auto", "overridden": false,
+               "p_thorax": 0.993, "heart_threshold": 0.9236, "tt_threshold": 0.1379,
+               "message": "Fetal thorax / heart view (P(thorax) = 0.99): heart analysis." },
+  "plane_check": { "status": "warn", "plane": "Fetal thorax", "...": "..." },
+  "heart": { "ctr": 0.4468, "ctr_source": "tta_mean", "ctr_single_pass": 0.4186, "ctar": 0.205,
+             "uncertainty": { "n_passes": 8, "ctr_sd": 0.0372, "low_reliability": true, "...": "..." },
+             "flags": ["Low reliability, re-scan recommended: CTR varies across 8 augmented passes (SD 0.037 > 0.027)."],
+             "reference_range": "Reference range not established in this prototype: ...", "...": "..." },
+  "head": null }
+```
+
+(The reference CTR of this image is 0.418: the single pass is close, and the TTA spread flags it, which is the
+documented weakness of the CTR SD; see the model card.) HC18 `544_HC.png` is routed to `head` (HC 170.95 mm,
+centile 41.8); the FETAL_PLANES_DB femur image above is `rejected` ("Looks like fetal femur (100%) ... please
+re-acquire").
+
+### POST /api/v1/heart/predict
+
+`multipart/form-data`: `file`, `uncertainty` (default `true`). Assumes a four-chamber view (no routing).
+Response: `heart_detected`, `thorax_detected`, `ctr` (primary: TTA mean when uncertainty ran, because it had the
+lower validation MAE; otherwise the single pass), `ctr_single_pass`, `ctr_source`, `ctar`, `ctr_definition`,
+`reference_range` ("not established in this prototype"), `cardiac_ellipse` / `thorax_ellipse` (px),
+`heart_inside_thorax`, `mean_confidence`, `flags`, `uncertainty` (8 passes: `ctr_mean`, `ctr_sd`, `ctr_passes`,
+`disagreement_fraction`, `low_reliability`, `reasons`, validation `thresholds`), `uncertainty_png_base64`,
+`overlay_png_base64` (heart red, thorax green, fitted ellipses), `inference_ms`, `model_version`, `disclaimer`.
+CTR needs no pixel spacing. If the heart or thorax is not found, `ctr` is `null` and a flag says why (never a
+made-up value). 503 without the heart checkpoint.
 
 ### GET /api/v1/model-info
 
@@ -34,7 +84,9 @@ Returns `name`, `architecture`, `input_size`, `device`, `checkpoint_epoch`, `val
 `plane_classifier` (architecture, epoch, temperatures, `tt_threshold`, threshold rule and official-test metrics
 from `outputs/plane_metrics.json`; `null` if the plane model is not loaded), and `uncertainty` (TTA passes,
 validation thresholds, held-out test evaluation; `null` without `outputs/uncertainty_calibration.json`), and
-`ctg_classifier` (XGBoost details, held-out test metrics and the test macro-F1 of all three compared models).
+`ctg_classifier` (XGBoost details, held-out test metrics and the test macro-F1 of all three compared models),
+`heart_model` (architecture, channels, FOCUS test metrics, CTR definition, reference note, TTA thresholds) and
+`routing` (contents of `outputs/routing_calibration.json`).
 503 if the model is not loaded.
 
 ### POST /api/v1/predict

@@ -6,6 +6,7 @@ from fastapi import Request
 from backend.app.core.config import Settings
 from backend.app.core.errors import ModelNotLoadedError
 from backend.app.services.ctg_service import CTGService
+from backend.app.services.heart_service import HeartService
 from backend.app.services.model_service import ModelService
 
 
@@ -34,4 +35,16 @@ def require_ctg(request: Request) -> CTGService:
     service: CTGService = request.app.state.ctg_service
     if not service.ready:
         raise ModelNotLoadedError(f"CTG model is not loaded. {service.load_error or ''}".strip())
+    return service
+
+
+def get_heart_service(request: Request) -> HeartService:
+    return request.app.state.heart_service
+
+
+def require_heart(request: Request) -> HeartService:
+    """503 when the heart model failed to load at startup."""
+    service: HeartService = request.app.state.heart_service
+    if not service.ready:
+        raise ModelNotLoadedError(f"Heart model is not loaded. {service.load_error or ''}".strip())
     return service
