@@ -152,7 +152,7 @@ export function Pipeline() {
 const QUESTIONS = [
   {
     q: "What is this image?",
-    a: "Scanners measure whatever they are shown. FetalAI identifies the view first: heart, head or re-acquire. It never reports a heart ratio on a femur or a head circumference on the wrong plane, unless the user explicitly chooses.",
+    a: "Scanners measure whatever they are shown. CarmentaAI identifies the view first: heart, head or re-acquire. It never reports a heart ratio on a femur or a head circumference on the wrong plane, unless the user explicitly chooses.",
     stat: "96.8 %",
     statLabel: "unseen heart views recognised · 0.4 % false heart",
     icon: ShieldCheck,

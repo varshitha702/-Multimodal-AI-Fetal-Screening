@@ -58,7 +58,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/75 backdrop-blur-xl print:hidden">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4">
-        <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="FetalAI home">
+        <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="CarmentaAI home">
           <LogoMark />
           <Wordmark />
         </Link>

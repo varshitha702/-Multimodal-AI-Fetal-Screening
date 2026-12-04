@@ -1,4 +1,4 @@
-// Typed client for the FetalAI FastAPI backend (see backend/app/schemas/{prediction,heart,ctg}.py).
+// Typed client for the CarmentaAI FastAPI backend (see backend/app/schemas/{prediction,heart,ctg}.py).
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
@@ -229,7 +229,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });
   } catch {
-    throw new ApiError(`Cannot reach the FetalAI API at ${API_URL}. Is the backend running?`, 0, "network_error");
+    throw new ApiError(`Cannot reach the CarmentaAI API at ${API_URL}. Is the backend running?`, 0, "network_error");
   }
   return parse<T>(res);
 }

@@ -22,7 +22,7 @@ export function Wordmark() {
   return (
     <span className="flex flex-col leading-none">
       <span className="font-display text-[17px] font-semibold tracking-tight">
-        Fetal<span className="text-primary">AI</span>
+        Carmenta<span className="text-primary">AI</span>
       </span>
       <span className="hidden font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground sm:block">Heart &amp; Health Screening</span>
     </span>
