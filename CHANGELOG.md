@@ -23,6 +23,19 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   not found, R5 CTR low reliability, R7 now also covers views the router rejects. `POST /api/v1/health-summary`
   (`/screening/summary` kept as an alias); response adds `title`, `sections`, `informational` and a `section` per
   driver. Tests F01–F24 (rewritten for the new numbering), T59–T61.
+- **Website (heart first):** rebrand "Fetal Heart & Health Screening"; Ultrasound page on `/analyze` with a route
+  badge (HEART / HEAD / RE-ACQUIRE, "Analyse as ..."), heart result card, five one-click dataset images
+  (`frontend/public/demo`, CC BY 4.0); Fetal health summary page Heart → Growth → Image quality; Heart and Routing
+  evidence tabs; four-chamber landing hero replaying FOCUS test 008 (a median-error case); CTG page shows one
+  recording at a time (neutral Sample A–F, doctors' label revealed after classification). E2E rewritten (E01–E24).
+- **Paper and handoff:** `docs/paper_figures/` (10 figures, 300 dpi PNG + PDF) and `docs/paper_tables.md`, both
+  generated from the committed result files (`scripts/make_paper_figures.py`, `scripts/make_paper_tables.py`);
+  ARCHITECTURE (routing and heart-pipeline diagrams, updated UML and DFDs), README, ROADMAP, HANDOFF rewritten
+  heart first. Total 246 tests.
+
+### Removed
+- Screenshots of the pre-heart-first UI (`ui_upload_ready`, `ui_results`, `ui_plane_check_override`,
+  `ui_evidence_plane`, `ui_report_screening_print`, `ui_report_page`).
 
 ## [Unreleased] - brief 2 (differentiating features)
 
