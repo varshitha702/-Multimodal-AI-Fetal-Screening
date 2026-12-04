@@ -1,4 +1,4 @@
-# FetalAI frontend (Next.js production server).
+# CarmentaAI frontend (Next.js production server).
 #   docker compose build frontend
 FROM node:22-alpine AS build
 WORKDIR /app

@@ -29,7 +29,7 @@ IMAGE_SIZE = 256
 MAX_IMAGE_PIXELS = 20_000_000
 
 st.set_page_config(
-    page_title="FetalAI | Research Workspace",
+    page_title="CarmentaAI | Research Workspace",
     page_icon="🩺",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -116,7 +116,7 @@ def build_pdf(details, filename, image=None, overlay=None, perimeter=None, spaci
     styles.add(ParagraphStyle(name="Foot", parent=styles["BodyText"], fontSize=8, leading=10,
                               textColor=colors.HexColor("#526174")))
     story = [
-        Paragraph("FetalAI | Research Analysis Summary", styles["Title"]),
+        Paragraph("CarmentaAI | Research Analysis Summary", styles["Title"]),
         Paragraph("Academic prototype output. Not a medical diagnosis or clinical report.", styles["Foot"]),
         Spacer(1, 6*mm),
         Paragraph("Session information", styles["Heading2"]),
@@ -166,7 +166,7 @@ model_ready = model is not None
 audit = dataset_audit()
 
 with st.sidebar:
-    st.markdown('<div class="brand"><div class="brand-mark">✚</div><div><b>FetalAI</b><small>RESEARCH WORKSPACE</small></div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="brand"><div class="brand-mark">✚</div><div><b>CarmentaAI</b><small>RESEARCH WORKSPACE</small></div></div>', unsafe_allow_html=True)
     st.caption("Multimodal AI Fetal Screening")
     page = st.radio("WORKSPACE", ["Overview", "Ultrasound analysis", "Dataset & training", "Model information", "About & safety"], label_visibility="collapsed")
     st.divider()
@@ -185,7 +185,7 @@ if "analysis_count" not in st.session_state:
 
 if page == "Overview":
     st.markdown('<div class="eyebrow">RESEARCH CONTROL CENTER</div>', unsafe_allow_html=True)
-    st.title("FetalAI research dashboard")
+    st.title("CarmentaAI research dashboard")
     st.write("A workspace for ultrasound image segmentation, dataset inspection and research reporting.")
     st.info("Research prototype only. It is not a medical device and must not be used for diagnosis or pregnancy-care decisions.")
     c1, c2, c3, c4 = st.columns(4)
@@ -264,10 +264,10 @@ elif page == "Ultrasound analysis":
         t1, t2, t3 = st.tabs(["Overlay", "Binary mask", "Probability heatmap"])
         with t1:
             st.image(result["overlay"], use_container_width=True)
-            st.download_button("Download overlay PNG", png_bytes(result["overlay"]), "fetalai_overlay.png", "image/png")
+            st.download_button("Download overlay PNG", png_bytes(result["overlay"]), "carmentaai_overlay.png", "image/png")
         with t2:
             st.image(result["mask"], clamp=True, use_container_width=True)
-            st.download_button("Download mask PNG", png_bytes(result["mask"], "L"), "fetalai_mask.png", "image/png")
+            st.download_button("Download mask PNG", png_bytes(result["mask"], "L"), "carmentaai_mask.png", "image/png")
         with t3:
             st.image(result["heatmap"], use_container_width=True)
             st.caption("Colours represent pixel-level sigmoid output, not a calibrated clinical confidence score.")
@@ -309,7 +309,7 @@ elif page == "Ultrasound analysis":
             try:
                 pdf = build_pdf(details, result["filename"], result["image"], result["overlay"],
                                 perimeter, result["spacing"], "Loaded" if model_ready else "Unavailable")
-                st.download_button("Download PDF summary", pdf, "FetalAI_research_summary.pdf", "application/pdf")
+                st.download_button("Download PDF summary", pdf, "CarmentaAI_research_summary.pdf", "application/pdf")
             except Exception as exc:
                 st.error(f"Could not create PDF: {exc}")
 
@@ -365,7 +365,7 @@ elif page == "Model information":
 
 else:
     st.markdown('<div class="eyebrow">PROJECT DOCUMENTATION</div>', unsafe_allow_html=True)
-    st.title("About FetalAI")
+    st.title("About CarmentaAI")
     st.write("Multimodal AI Fetal Screening is an academic research project developed as a prototype for ultrasound image analysis.")
     st.markdown("### Current verified capability")
     st.write("The supplied HC18 U-Net performs candidate fetal-head-region segmentation on a still ultrasound image.")
@@ -380,4 +380,4 @@ else:
         "and operating-system environments may have separate logs or retention."
     )
 
-st.markdown('<div class="footer">FetalAI · REVA University · Academic research prototype · Not for diagnosis</div>', unsafe_allow_html=True)
+st.markdown('<div class="footer">CarmentaAI · REVA University · Academic research prototype · Not for diagnosis</div>', unsafe_allow_html=True)

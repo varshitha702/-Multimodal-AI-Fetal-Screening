@@ -15,7 +15,7 @@ const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-display", 
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "FetalAI | Fetal Heart & Health Screening",
+  title: "CarmentaAI | Fetal Heart & Health Screening",
   description:
     "Heart first: the image is identified (heart, head or re-acquire), the fetal heart and thorax are measured " +
     "(cardiothoracic ratio), the head as one part (HC, centile), the fetal heart rate from the CTG, and one explained " +

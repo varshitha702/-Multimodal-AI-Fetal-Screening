@@ -12,7 +12,7 @@ from backend.app.schemas.ctg import CTGExample, CTGPrediction, ScreeningRequest,
 from ml.ctg import EXAMPLES_PATH, CTGModel
 from ml.fusion import RULES, ScreeningInput, summarize
 
-log = logging.getLogger("fetalai.ctg")
+log = logging.getLogger("carmentaai.ctg")
 CTG_METRICS_PATH = REPO_ROOT / "outputs" / "ctg_metrics.json"
 
 

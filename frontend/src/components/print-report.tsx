@@ -64,7 +64,7 @@ export function PrintReport({ analysis, originalUrl, fileName, ctg, summary }: P
     <article className="hidden text-black print:block" data-testid="print-report">
       <header className="mb-4 flex items-end justify-between border-b-2 border-black pb-2">
         <div>
-          <h1 className="text-2xl font-bold">FetalAI · Fetal Heart &amp; Health Screening report</h1>
+          <h1 className="text-2xl font-bold">CarmentaAI · Fetal Heart &amp; Health Screening report</h1>
           <p className="text-sm">Heart first: heart (CTR, fetal heart rate) → growth (HC) → image quality · research prototype</p>
         </div>
         <p className="text-sm">{new Date().toLocaleString()}</p>

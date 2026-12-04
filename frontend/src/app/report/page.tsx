@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/console";
 import { ReportView } from "@/components/report/decision-trace";
 
-export const metadata: Metadata = { title: "Health summary | FetalAI" };
+export const metadata: Metadata = { title: "Health summary | CarmentaAI" };
 
 export default function ReportPage() {
   return (

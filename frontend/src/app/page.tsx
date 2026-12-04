@@ -36,7 +36,7 @@ export default function Landing() {
               what you can <span className="text-gradient">trust.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-              FetalAI first identifies what an ultrasound shows. A heart view gets the fetal heart and thorax measured
+              CarmentaAI first identifies what an ultrasound shows. A heart view gets the fetal heart and thorax measured
               (cardiothoracic ratio); the head is one part (circumference and centile); the CTG gives the fetal heart
               rate; and one Fetal health summary explains it all, heart first, each value with its uncertainty.
             </p>

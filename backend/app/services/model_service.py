@@ -27,7 +27,7 @@ from ml.planes import PlaneClassifier, PlaneResult
 from ml.routing import load_routing_calibration
 from ml.uncertainty import load_calibration, reliability_reasons, tta_predict, uncertainty_overlay
 
-log = logging.getLogger("fetalai.model")
+log = logging.getLogger("carmentaai.model")
 TEST_METRICS_PATH = REPO_ROOT / "outputs" / "test_metrics.json"
 PLANE_METRICS_PATH = REPO_ROOT / "outputs" / "plane_metrics.json"
 UNCERTAINTY_METRICS_PATH = REPO_ROOT / "outputs" / "uncertainty_metrics.json"
@@ -93,7 +93,7 @@ class ModelService:
         if TEST_METRICS_PATH.is_file():
             test_metrics = json.loads(TEST_METRICS_PATH.read_text())
         return ModelInfo(
-            name="FetalAI HC18 U-Net",
+            name="CarmentaAI HC18 U-Net",
             architecture=seg.meta.get("architecture", "UNet"),
             input_size=seg.image_size,
             device=str(seg.device),

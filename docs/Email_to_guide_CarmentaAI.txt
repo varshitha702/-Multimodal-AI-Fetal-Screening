@@ -1,0 +1,33 @@
+Subject: CarmentaAI (formerly FetalAI): heart-first redesign completed, ideas and decisions document attached
+
+Dear Sir/Madam,
+
+Following your review, we have reshaped our major project around your suggestion: the system now first identifies
+what an ultrasound image shows, leads with the fetal heart and overall fetal health, and keeps the head measurement
+as one part. We have also renamed the project CarmentaAI, after Carmenta, the Roman goddess of childbirth and
+prophecy, since the system looks at the baby's heart and health before birth.
+
+What changed:
+1. Heart first: a new model trained on the public FOCUS dataset outlines the fetal heart and chest and measures the
+   cardiothoracic ratio. On the official test set it is on par with the published baseline (heart overlap 0.920 vs
+   0.891; ratio precision 91.1 % vs 90.2 %).
+2. "What is this image?": every image is first routed to the heart analysis, the head analysis, or "please
+   re-acquire". 96.8 % of unseen heart images are recognised correctly.
+3. Fetal health summary: findings are now combined heart first (heart, then growth, then image quality), with
+   documented rules; a pathological CTG always escalates, and missing tests are listed as "not assessed".
+4. The website, documentation and paper-ready figures and tables have been updated accordingly.
+
+We have also listed the limitations openly (for example, no published normal range exists for this ratio, so it is
+never labelled abnormal, and the four datasets come from different patients).
+
+The attached document "CarmentaAI_Project_Ideas_and_Decisions.docx" explains the idea, the datasets, every key
+decision and its reason, the results in plain language, and the limitations. We would be grateful for your feedback,
+and we can demonstrate the system at your convenience.
+
+Thank you for your guidance.
+
+Regards,
+Pujari Varshitha, Nachiketha K G, Vishwas K, Rakshitha V, Yashwanth Gowda M N
+B.Tech Major Project, REVA University
+
+(Academic research prototype, not a medical device.)

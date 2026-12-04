@@ -210,7 +210,7 @@ export function ScanWorkstation() {
     };
     const body = { file: file?.name, routing: a.routing, plane_check: a.plane_check, heart: strip(a.heart), head: strip(a.head), disclaimer: a.disclaimer };
     const url = URL.createObjectURL(new Blob([JSON.stringify(body, null, 2)], { type: "application/json" }));
-    download(url, `${stem}_fetalai.json`);
+    download(url, `${stem}_carmentaai.json`);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 

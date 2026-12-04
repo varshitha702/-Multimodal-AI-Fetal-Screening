@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/console";
 import { CtgLab } from "@/components/ctg/lab";
 
-export const metadata: Metadata = { title: "Heart rate | FetalAI" };
+export const metadata: Metadata = { title: "Heart rate | CarmentaAI" };
 
 export default function CtgPage() {
   return (

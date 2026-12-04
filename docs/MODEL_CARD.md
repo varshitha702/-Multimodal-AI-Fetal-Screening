@@ -117,7 +117,7 @@ can always override the decision.
 * One seed and one input size; no ensemble.
 
 
-# Model card: FetalAI HC18 U-Net
+# Model card: CarmentaAI HC18 U-Net
 
 > **Academic research prototype, not a medical device.** Not clinically validated. Must not be used
 > for diagnosis, screening decisions or pregnancy care.
@@ -215,7 +215,7 @@ because of a resize-before-fill bug. See [`evidence/README.md`](evidence/README.
 ## Why
 
 HC is defined on the **trans-thalamic (TT)** plane. Commercial machines measure HC automatically on whatever
-image they are given; FetalAI first checks *which plane the image is* and warns (and withholds the
+image they are given; CarmentaAI first checks *which plane the image is* and warns (and withholds the
 measurement) when it is not a confirmed TT plane. Owners: Pujari Varshitha (data), Nachiketha K G (model),
 Vishwas K (API integration), Rakshitha V (UI).
 

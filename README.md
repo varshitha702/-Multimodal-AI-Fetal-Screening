@@ -1,8 +1,9 @@
-# FetalAI: Fetal Heart & Health Screening
+# CarmentaAI: Fetal Heart & Health Screening
 
 [![CI](https://github.com/varshitha702/-Multimodal-AI-Fetal-Screening/actions/workflows/ci.yml/badge.svg)](https://github.com/varshitha702/-Multimodal-AI-Fetal-Screening/actions/workflows/ci.yml)
 
-B.Tech Major Project, REVA University. FetalAI **first identifies what a fetal ultrasound image shows** and leads
+B.Tech Major Project, REVA University (formerly *FetalAI*; named after Carmenta, the Roman goddess of childbirth
+and prophecy). CarmentaAI **first identifies what a fetal ultrasound image shows** and leads
 with the **heart**:
 
 * **Heart view** (thorax / four-chamber) → heart and thorax are segmented by a two-channel U-Net trained on FOCUS,
@@ -19,7 +20,7 @@ Next.js web app, 246 automated tests, CI.
 > **Academic research prototype, not a medical device.** It is not clinically validated and must not be used
 > for diagnosis, reassurance, triage or pregnancy-care decisions.
 
-![FetalAI landing page](docs/screenshots/ui_landing.png)
+![CarmentaAI landing page](docs/screenshots/ui_landing.png)
 
 ## Results (held-out test data; full tables with sources: [`docs/paper_tables.md`](docs/paper_tables.md))
 
@@ -106,9 +107,9 @@ More diagrams (routing, heart pipeline, flowchart, UML use-case/class/sequence, 
 ## One-click demo (any Windows laptop, no GPU needed)
 
 1. On the development machine: `powershell -ExecutionPolicy Bypass -File scripts\make_demo_bundle.ps1` builds
-   `dist\FetalAI-demo.zip`. It holds the code, the four trained models and `demo_samples\` (heart, head and femur
+   `dist\CarmentaAI-demo.zip`. It holds the code, the four trained models and `demo_samples\` (heart, head and femur
    dataset images, each giving a different result).
-2. On the demo laptop: install Python 3.11 (or 3.10/3.12) and Node.js 20+, unzip, double-click `start_fetalai.bat`.
+2. On the demo laptop: install Python 3.11 (or 3.10/3.12) and Node.js 20+, unzip, double-click `start_carmentaai.bat`.
    The first run installs CPU PyTorch and the npm packages (internet, about 10–20 min), later runs start in under
    a minute offline. The browser opens at http://localhost:3000; close the two server windows to stop.
 
