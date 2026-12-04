@@ -1,4 +1,4 @@
-// Typed client for the FetalAI FastAPI backend (see backend/app/schemas/prediction.py).
+// Typed client for the FetalAI FastAPI backend (see backend/app/schemas/{prediction,heart,ctg}.py).
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
@@ -9,6 +9,8 @@ export interface Health {
   status: "ok" | "degraded";
   model_loaded: boolean;
   plane_model_loaded: boolean;
+  ctg_model_loaded?: boolean;
+  heart_model_loaded?: boolean;
   version: string;
 }
 
@@ -120,6 +122,77 @@ export interface ModelInfo {
   plane_classifier: Record<string, unknown> | null;
   uncertainty: Record<string, unknown> | null;
   ctg_classifier: Record<string, unknown> | null;
+  heart_model?: Record<string, unknown> | null;
+  routing?: Record<string, unknown> | null;
+  disclaimer: string;
+}
+
+// --- Fetal heart and auto-routing (brief 3) -------------------------------------------------------
+
+export type AnalysisType = "heart" | "head" | "rejected";
+export type RequestedAnalysis = "auto" | "heart" | "head";
+
+export interface StructureEllipse {
+  center_x_px: number;
+  center_y_px: number;
+  semi_major_px: number;
+  semi_minor_px: number;
+  angle_deg: number;
+}
+
+export interface HeartUncertainty {
+  n_passes: number;
+  ctr_mean: number | null;
+  ctr_sd: number | null;
+  ctr_passes: (number | null)[];
+  disagreement_fraction: number;
+  low_reliability: boolean;
+  reasons: string[];
+  thresholds: { ctr_sd: number; disagreement_fraction: number } | null;
+  tta_ms: number;
+}
+
+export interface HeartPrediction {
+  image_width: number;
+  image_height: number;
+  heart_detected: boolean;
+  thorax_detected: boolean;
+  ctr: number | null;
+  ctr_single_pass: number | null;
+  ctr_source: "single_pass" | "tta_mean";
+  ctar: number | null;
+  ctr_definition: string;
+  reference_range: string;
+  cardiac_ellipse: StructureEllipse | null;
+  thorax_ellipse: StructureEllipse | null;
+  heart_inside_thorax: number;
+  mean_confidence: number;
+  flags: string[];
+  uncertainty: HeartUncertainty | null;
+  uncertainty_png_base64: string | null;
+  overlay_png_base64: string;
+  inference_ms: number;
+  model_version: string;
+  disclaimer: string;
+}
+
+export interface Routing {
+  analysis_type: AnalysisType;
+  detected: AnalysisType | "unavailable";
+  requested: RequestedAnalysis;
+  overridden: boolean;
+  p_thorax: number | null;
+  tt_probability: number | null;
+  heart_threshold: number | null;
+  tt_threshold: number | null;
+  message: string;
+}
+
+export interface AnalyzeResponse {
+  routing: Routing;
+  plane_check: PlaneCheck;
+  heart: HeartPrediction | null;
+  head: Prediction | null;
   disclaimer: string;
 }
 
@@ -166,19 +239,20 @@ export const getModelInfo = () => request<ModelInfo>("/api/v1/model-info");
 
 export const getCentileCurves = () => request<CentileCurves>("/api/v1/reference/hc-centiles");
 
-export function predict(
+/** Heart-first entry point: the backend detects what the image shows (or uses the explicit choice). */
+export function analyze(
   file: File,
+  analysis: RequestedAnalysis,
   pixelSizeMm: number | null,
   gaWeeks: number | null,
   signal?: AbortSignal,
-  overridePlaneCheck = false,
 ) {
   const form = new FormData();
   form.append("file", file);
+  form.append("analysis", analysis);
   if (pixelSizeMm !== null) form.append("pixel_size_mm", String(pixelSizeMm));
   if (gaWeeks !== null) form.append("gestational_age_weeks", String(gaWeeks));
-  if (overridePlaneCheck) form.append("override_plane_check", "true");
-  return request<Prediction>("/api/v1/predict", { method: "POST", body: form, signal });
+  return request<AnalyzeResponse>("/api/v1/analyze", { method: "POST", body: form, signal });
 }
 
 /** "22+3" style label for exact weeks. */
@@ -220,6 +294,12 @@ export interface CtgExample {
 }
 
 export interface ScreeningRequest {
+  analysis_type?: AnalysisType | null;
+  heart_detected?: boolean | null;
+  ctr?: number | null;
+  ctr_sd?: number | null;
+  ctar?: number | null;
+  heart_low_reliability?: boolean | null;
   plane_status?: "pass" | "warn" | "unavailable" | null;
   plane_overridden?: boolean;
   measurement_withheld?: boolean;
@@ -231,11 +311,21 @@ export interface ScreeningRequest {
   ctg_probability?: number | null;
 }
 
+export type SectionName = "Heart" | "Growth" | "Image quality";
+
 export interface ScreeningDriver {
   input: string;
   finding: string;
   level: string;
   rule: string;
+  section: SectionName;
+}
+
+export interface SummarySection {
+  name: SectionName;
+  findings: ScreeningDriver[];
+  informational: string[];
+  not_assessed: string[];
 }
 
 export interface ScreeningSummary {
@@ -243,6 +333,9 @@ export interface ScreeningSummary {
   drivers: ScreeningDriver[];
   unremarkable: ScreeningDriver[];
   not_assessed: string[];
+  informational: string[];
+  sections: SummarySection[];
+  title: string;
   rules_version: string;
   rules: string[];
   caveats: string[];
@@ -259,11 +352,19 @@ export const getCtgExamples = () => request<CtgExample[]>("/api/v1/ctg/examples"
 export const predictCtg = (features: Record<string, number>) =>
   request<CtgPrediction>("/api/v1/ctg/predict", json(features));
 export const getScreeningSummary = (req: ScreeningRequest) =>
-  request<ScreeningSummary>("/api/v1/screening/summary", json(req));
+  request<ScreeningSummary>("/api/v1/health-summary", json(req));
 
-/** Build the summary request from whatever results exist (missing inputs are reported as "not assessed"). */
-export function screeningRequest(us: Prediction | null, ctg: CtgPrediction | null): ScreeningRequest {
+/** Build the Fetal health summary request from whatever results exist (missing inputs are "not assessed"). */
+export function screeningRequest(a: AnalyzeResponse | null, ctg: CtgPrediction | null): ScreeningRequest {
+  const heart = a?.heart ?? null;
+  const us = a?.head ?? null;
   return {
+    analysis_type: a?.routing.analysis_type ?? null,
+    heart_detected: heart ? heart.heart_detected && heart.thorax_detected : null,
+    ctr: heart?.ctr ?? null,
+    ctr_sd: heart?.uncertainty?.ctr_sd ?? null,
+    ctar: heart?.ctar ?? null,
+    heart_low_reliability: heart?.uncertainty ? heart.uncertainty.low_reliability : null,
     plane_status: us?.plane_check.status ?? null,
     plane_overridden: us?.plane_check.overridden ?? false,
     measurement_withheld: us?.measurement_withheld ?? false,

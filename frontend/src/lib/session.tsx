@@ -1,14 +1,15 @@
 "use client";
 
-// One analysis session shared by all pages (Scan, CTG, Report): kept in memory while the user navigates with
+// One analysis session shared by all pages (Ultrasound, CTG, Report): kept in memory while the user navigates with
 // client-side links. Nothing is stored on the server or in the browser's storage.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import {
   getScreeningSummary,
   screeningRequest,
+  type AnalyzeResponse,
   type CtgPrediction,
-  type Prediction,
+  type RequestedAnalysis,
   type ScreeningSummary,
 } from "@/lib/api";
 import type { PixelSizeMatch } from "@/lib/pixel-size";
@@ -20,7 +21,8 @@ export interface ScanState {
   match: PixelSizeMatch | null;
   gaWeeks: string;
   gaDays: string;
-  result: Prediction | null;
+  analysis: RequestedAnalysis;
+  result: AnalyzeResponse | null;
 }
 
 export interface CtgState {
@@ -45,6 +47,7 @@ const EMPTY_SCAN: ScanState = {
   match: null,
   gaWeeks: "",
   gaDays: "",
+  analysis: "auto",
   result: null,
 };
 const EMPTY_CTG: CtgState = { values: {}, loaded: null, result: null };
@@ -66,7 +69,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setCtgState(EMPTY_CTG);
   }, []);
 
-  // The combined summary follows whatever results exist (ultrasound, CTG or both).
+  // The Fetal health summary follows whatever results exist (heart or head ultrasound, CTG, or both).
   useEffect(() => {
     if (!scan.result && !ctg.result) {
       setSummary(null);
