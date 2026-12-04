@@ -12,6 +12,12 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   CTR MAE 0.038 (bias +0.027), P_CTR 91.1 % (published U-Net 90.2 %). TTA CTR ± SD with a validation-chosen
   low-reliability flag (flagged MAE 0.068 vs 0.029). No reference range → no abnormal flag.
 - Tests H01–H20.
+- **Routing (heart first):** `ml/routing.py`, the plane classifier decides heart / head / re-acquire; heart threshold
+  P(thorax) ≥ 0.9236 chosen on validation (thorax recall ≥ 95 %). Held-out: 96.8% of unseen FOCUS images
+  routed to heart, 0.4% of non-thorax FETAL_PLANES_DB images, 95.6% of trans-thalamic images to head.
+- API: `POST /api/v1/analyze` (auto-routing, user override) and `POST /api/v1/heart/predict`; `heart_model_loaded`
+  in `/health`; `heart_model` and `routing` in `/model-info`. `/predict` is unchanged (backwards compatible).
+  Docker, the demo bundle and the launcher include the heart checkpoint. Tests R01–R07, T46–T58.
 
 ## [Unreleased] - brief 2 (differentiating features)
 

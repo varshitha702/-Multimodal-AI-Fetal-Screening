@@ -82,6 +82,31 @@ Honest reading: the **flag** separates worse measurements (flagged MAE ≈ 2.3×
 failure, but the **SD value is not a reliable per-image error estimate** (ρ not significantly different from 0 on 50
 images). The UI shows CTR ± SD with that caveat.
 
+## Routing: heart / head / re-acquire (`ml/routing.py`, `python -m ml.evaluate_routing`)
+
+The plane classifier decides what the image shows: trans-thalamic head (existing TT gate) → head pipeline; else
+P(Fetal thorax) ≥ **0.9236** → heart pipeline; else re-acquire. The heart threshold was chosen on the plane
+model's validation split with the TT gate's rule (highest threshold with thorax recall ≥ 95 %: validation recall
+95.2%, non-thorax routed to heart 0.5%). FETAL_PLANES_DB already has a "Fetal thorax" class, so no
+separate heart-view classifier was needed (`outputs/routing_metrics.json`, `docs/figures/routing_confusion.png`):
+
+| Held-out images | Routed to heart | head | re-acquire |
+|---|---|---|---|
+| FETAL_PLANES_DB test, Fetal thorax (n = 660) | **84.9%** | 0 | 100 |
+| FETAL_PLANES_DB test, all other classes (n = 4611) | 0.4% | 1011 | 3581 |
+| FETAL_PLANES_DB test, trans-thalamic (n = 765) | 0 | **95.6%** | 34 |
+| FOCUS images the plane model never saw (n = 123) | **96.8%** | 0 | 4 |
+| FOCUS images it saw in training (n = 173, optimistic) | 99.4% | 0 | 1 |
+| HC18 test split (n = 151) | 1 | 58.3% | 62 |
+
+Reading: the fair heart-detection number is the **96.8%** on FOCUS images unseen by the plane model
+(median P(thorax) 0.9965). FETAL_PLANES_DB labels only "Thorax", not the specific cardiac view, so the router
+cannot tell a four-chamber view from another thorax view: the lower 84.9% on all FETAL_PLANES_DB thorax images
+and the chance that a non-four-chamber thorax view reaches the heart pipeline are limitations (a four-chamber-
+specific check needs view labels; Phase 2). HC18 keeps the known domain gap of the TT gate
+(58 % accepted); one early-gestation HC18 head (`019_2HC.png`, a small round skull) was routed to heart. The user
+can always override the decision.
+
 ## Limitations
 
 * 196 training images from one public source (two Barcelona hospitals, FETAL_PLANES_DB), one annotation team; no
