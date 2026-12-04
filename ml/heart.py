@@ -152,3 +152,70 @@ class HeartSegmenter:
             raise ValueError("Expected a 2-D uint8 grayscale image")
         h, w = gray.shape
         return measure(self.probability_map(gray), (w, h))
+
+
+# ---------------------------------------------------------------- uncertainty (TTA, same transforms as Feature B)
+HEART_CALIBRATION_PATH = Path(__file__).resolve().parents[1] / "outputs" / "heart_uncertainty_calibration.json"
+
+
+@dataclass
+class HeartTTAResult:
+    ctr_passes: list[float | None]  # one per transform (None: heart or thorax not found in that pass)
+    ctr_mean: float | None
+    ctr_sd: float | None            # sample SD over passes with a ratio
+    disagreement_fraction: float    # heart pixels where the pass masks disagree / union of heart pass masks
+    std_map: np.ndarray             # float32 (2, H, W): SD of the probabilities per structure
+    n_passes: int
+
+
+@torch.no_grad()
+def heart_tta(segmenter: HeartSegmenter, gray: np.ndarray, transforms=None) -> HeartTTAResult:
+    """Run the Feature-B transforms, undo each one on both channels, measure CTR per pass and combine."""
+    from ml.uncertainty import TRANSFORMS, apply, undo
+
+    transforms = transforms or TRANSFORMS
+    if gray.ndim != 2 or gray.dtype != np.uint8:
+        raise ValueError("Expected a 2-D uint8 grayscale image")
+    h, w = gray.shape
+    x = preprocess(gray, segmenter.image_size)
+    batch = torch.from_numpy(np.stack([apply(x, t) for t in transforms]))[:, None].to(segmenter.device)
+    chunk = len(transforms) if batch.device.type == "cuda" else 1  # CPU: single passes are faster (Feature B)
+    probs = torch.sigmoid(torch.cat([segmenter.model(batch[i:i + chunk]) for i in range(0, len(batch), chunk)]))
+    probs = probs.float().cpu().numpy()  # (N, 2, S, S)
+    identity = probs[0]
+    maps = []
+    for p, t in zip(probs, transforms, strict=True):
+        chans = []
+        for c in range(2):
+            u, valid = undo(p[c], t)
+            chans.append(np.where(valid, u, identity[c]))
+        maps.append(np.stack(chans))
+    maps = np.stack(maps)  # (N, 2, S, S)
+    ctrs = [measure(m, (w, h)).ctr for m in maps]
+    vals = np.array([v for v in ctrs if v is not None], dtype=float)
+    heart = maps[:, 0] >= 0.5
+    union, inter = heart.any(0), heart.all(0)
+    std = maps.std(0)
+    return HeartTTAResult(
+        ctr_passes=ctrs, ctr_mean=float(vals.mean()) if len(vals) else None,
+        ctr_sd=float(vals.std(ddof=1)) if len(vals) > 1 else None,
+        disagreement_fraction=float((union & ~inter).sum() / union.sum()) if union.any() else 0.0,
+        std_map=np.stack([cv2.resize(s, (w, h), interpolation=cv2.INTER_LINEAR) for s in std]).astype(np.float32),
+        n_passes=len(transforms),
+    )
+
+
+def heart_reliability_reasons(r: HeartTTAResult, cal: dict | None) -> list[str]:
+    """Plain-language reasons for a 'low reliability' flag; thresholds come from the validation split."""
+    if cal is None:
+        return []
+    t_sd, t_dis = cal["thresholds"]["ctr_sd"], cal["thresholds"]["disagreement_fraction"]
+    reasons = []
+    if r.ctr_sd is not None and r.ctr_sd > t_sd:
+        reasons.append(f"CTR varies across {r.n_passes} augmented passes (SD {r.ctr_sd:.3f} > {t_sd:.3f}).")
+    if r.disagreement_fraction > t_dis:
+        reasons.append(f"Augmented passes disagree on {r.disagreement_fraction:.1%} of the heart region "
+                       f"(> {t_dis:.1%}).")
+    if any(v is None for v in r.ctr_passes) and r.ctr_mean is not None:
+        reasons.append("The heart or thorax could not be found in some augmented passes.")
+    return reasons

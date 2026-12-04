@@ -111,3 +111,28 @@ def test_h18_dataset_masks_are_non_empty_and_augmentation_keeps_channels():
         assert x.shape == (1, 128, 128) and y.shape == (2, 128, 128)
         assert (y.sum((1, 2)) > 0).all()
         assert y[0].sum() < y[1].sum()  # heart smaller than thorax
+
+
+def test_h19_heart_tta_runs_all_passes(tmp_path):
+    from ml.heart import heart_tta
+    from ml.uncertainty import TRANSFORMS
+
+    ckpt = tmp_path / "heart.pth"
+    torch.save({"model_state_dict": UNet(out_channels=2).state_dict(), "image_size": 64, "epoch": 0}, ckpt)
+    seg = HeartSegmenter(ckpt, device="cpu")
+    r = heart_tta(seg, np.random.default_rng(1).integers(0, 255, (80, 100), dtype=np.uint8))
+    assert r.n_passes == len(TRANSFORMS) == len(r.ctr_passes)
+    assert r.std_map.shape == (2, 80, 100)
+    assert 0.0 <= r.disagreement_fraction <= 1.0
+
+
+def test_h20_reliability_reasons_use_validation_thresholds():
+    from ml.heart import HeartTTAResult, heart_reliability_reasons
+
+    cal = {"thresholds": {"ctr_sd": 0.01, "disagreement_fraction": 0.2}}
+    ok = HeartTTAResult([0.44] * 8, 0.44, 0.002, 0.05, np.zeros((2, 4, 4), np.float32), 8)
+    assert heart_reliability_reasons(ok, cal) == []
+    assert heart_reliability_reasons(ok, None) == []
+    bad = HeartTTAResult([0.40, None] + [0.48] * 6, 0.46, 0.03, 0.3, np.zeros((2, 4, 4), np.float32), 8)
+    reasons = heart_reliability_reasons(bad, cal)
+    assert len(reasons) == 3 and "CTR varies" in reasons[0] and "disagree" in reasons[1]
