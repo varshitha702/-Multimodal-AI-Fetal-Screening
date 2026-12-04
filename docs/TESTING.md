@@ -319,8 +319,8 @@ samples (FOCUS test 008 and 044, HC18 794, a FETAL_PLANES_DB test femur) and HC1
 | E15 | `544_HC.png`: HC shown as HC ± TTA SD (170.9 ± 1.6 mm), reliability OK | Pass |
 | E16 | Head viewport switches to the TTA uncertainty map | Pass |
 | E17 | Fetal health summary from the head image alone: Routine; fetal heart rate and heart ultrasound listed as not assessed | Pass |
-| E18 | Normal CTG example (held-out test) → NORMAL; summary Routine, heart rate assessed | Pass |
-| E19 | Pathological CTG → Urgent review, R1 lit in the decision trace, session tray updated; printed report includes it | Pass |
+| E18 | CTG page: "one recording gives one verdict" explainer; 6 neutral sample buttons (A–F, no labels); Sample B → NORMAL; the doctors' label is shown only after classifying ("doctors said Normal"); summary Routine, heart rate assessed | Pass |
+| E19 | Sample C → PATHOLOGICAL (doctors agree) → Urgent review, R1 lit in the decision trace, session tray updated; printed report includes it | Pass |
 | E20 | Out-of-range CTG input (LB 400 bpm) rejected in the form | Pass |
 | E21 | Heart image + Normal CTG in a fresh session → Routine; Heart section first with the CTR; HC centile not assessed | Pass |
 | E22 | `794_HC.png` → head route, reliability "Low: re-scan" | Pass |
