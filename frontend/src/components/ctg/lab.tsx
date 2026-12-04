@@ -313,8 +313,8 @@ export function CtgLab() {
         )}
         <Link href="/report" className="panel group flex items-center justify-between p-4 transition-colors hover:border-primary/50">
           <span>
-            <span className="readout block">Combined report</span>
-            <span className="font-display font-semibold">{summary ? `Current level: ${summary.level}` : "Open the screening report"}</span>
+            <span className="readout block">Fetal health summary</span>
+            <span className="font-display font-semibold">{summary ? `Current level: ${summary.level}` : "Open the Fetal health summary"}</span>
             <span className="block text-xs text-muted-foreground">
               Ultrasound: {scan.result ? "analysed" : "not yet"} · CTG: {result ? result.predicted_class : "not yet"}
             </span>

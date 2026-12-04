@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
 
 export const NAV = [
   { href: "/", label: "Overview", code: "00" },
-  { href: "/scan", label: "Scan", code: "01" },
-  { href: "/ctg", label: "CTG", code: "02" },
-  { href: "/report", label: "Report", code: "03" },
+  { href: "/scan", label: "Ultrasound", code: "01" },
+  { href: "/ctg", label: "Heart rate", code: "02" },
+  { href: "/report", label: "Health summary", code: "03" },
   { href: "/evidence", label: "Evidence", code: "04" },
 ];
 
@@ -28,7 +28,7 @@ const LEVEL_DOT: Record<string, string> = {
 function SessionTray() {
   const { scan, ctg, summary } = useSession();
   const items = [
-    { label: "Scan", done: !!scan.result, href: "/scan" },
+    { label: scan.result?.routing.analysis_type === "head" ? "Head" : scan.result?.routing.analysis_type === "heart" ? "Heart" : "Scan", done: !!scan.result, href: "/scan" },
     { label: "CTG", done: !!ctg.result, href: "/ctg" },
   ];
   return (
@@ -36,7 +36,7 @@ function SessionTray() {
       href="/report"
       data-testid="session-tray"
       className="hidden items-center gap-3 rounded-full border bg-card/60 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/50 lg:flex"
-      title="Current session: open the combined report"
+      title="Current session: open the Fetal health summary"
     >
       {items.map((i) => (
         <span key={i.label} className="flex items-center gap-1.5">
