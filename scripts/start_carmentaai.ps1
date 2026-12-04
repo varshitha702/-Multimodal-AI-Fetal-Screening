@@ -1,5 +1,5 @@
-# Starts the whole FetalAI demo (FastAPI backend + Next.js frontend) on a Windows laptop, GPU or CPU-only.
-# Run it through start_fetalai.bat in the repo root. The first run installs everything (needs internet,
+# Starts the whole CarmentaAI demo (FastAPI backend + Next.js frontend) on a Windows laptop, GPU or CPU-only.
+# Run it through start_carmentaai.bat in the repo root. The first run installs everything (needs internet,
 # about 1.5 GB download, 10-20 min); later runs start in under a minute and work offline.
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
@@ -71,17 +71,17 @@ Pop-Location
 # ---------------------------------------------------------------- 4. Ports
 foreach ($port in 8000, 3000) {
     if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {
-        Fail "Port $port is already in use. Close the old FetalAI windows (or restart the laptop) and run again."
+        Fail "Port $port is already in use. Close the old CarmentaAI windows (or restart the laptop) and run again."
     }
 }
 
 # ---------------------------------------------------------------- 5. Start both servers
 Step "Starting backend (http://127.0.0.1:8000) and frontend (http://localhost:3000)"
 Start-Process -FilePath "cmd.exe" -WorkingDirectory $Root -ArgumentList @(
-    "/k", "title FetalAI backend && `"$VenvPy`" -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-log"
+    "/k", "title CarmentaAI backend && `"$VenvPy`" -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-log"
 )
 Start-Process -FilePath "cmd.exe" -WorkingDirectory (Join-Path $Root "frontend") -ArgumentList @(
-    "/k", "title FetalAI frontend && npm start -- -p 3000"
+    "/k", "title CarmentaAI frontend && npm start -- -p 3000"
 )
 
 Step "Waiting for the models to load"
@@ -93,7 +93,7 @@ for ($i = 0; $i -lt 90; $i++) {
     } catch {}
     Start-Sleep -Seconds 2
 }
-if (-not $ok) { Fail "Backend did not become healthy in 3 minutes; look at the 'FetalAI backend' window for the error." }
+if (-not $ok) { Fail "Backend did not become healthy in 3 minutes; look at the 'CarmentaAI backend' window for the error." }
 Write-Host ("  status: {0}   plane gate: {1}   CTG model: {2}" -f $h.status, $h.plane_model_loaded, $h.ctg_model_loaded)
 
 for ($i = 0; $i -lt 30; $i++) {
@@ -101,7 +101,7 @@ for ($i = 0; $i -lt 30; $i++) {
 }
 
 Start-Process "http://localhost:3000"
-Write-Host "`nFetalAI is running at http://localhost:3000  (API docs: http://127.0.0.1:8000/docs)" -ForegroundColor Green
+Write-Host "`nCarmentaAI is running at http://localhost:3000  (API docs: http://127.0.0.1:8000/docs)" -ForegroundColor Green
 Write-Host "Demo images are in the demo_samples folder (see demo_samples\README.txt)."
-Write-Host "To stop: close the two 'FetalAI backend' / 'FetalAI frontend' windows."
+Write-Host "To stop: close the two 'CarmentaAI backend' / 'CarmentaAI frontend' windows."
 Read-Host "`nPress Enter to close this window (the servers keep running)"
