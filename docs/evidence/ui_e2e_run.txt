@@ -1,23 +1,25 @@
-# python scripts/ui_e2e.py  (backend + next start production build on this laptop, 2026-11-13)
-E01 PASS  landing page: live-scan hero, pipeline, disclaimer and 'Model ready' status
-E02 PASS  workstation empty state; pixel spacing auto-filled (0.06560565 mm/px)
-E03 PASS  006_HC.png: plane check WARN, stage rail marks the plane stage, HC withheld
-E04 PASS  override: HC 67.3 mm vs reference 67.84 mm, warning kept
-E05 PASS  print report renders (screenshot + PDF)
+E01 PASS  landing: heart-first rebrand, four-chamber hero replay, pipeline, disclaimer, 'Model ready'
+E02 PASS  ultrasound workstation: empty state, Detect/Heart/Head choice, 5 dataset sample images
+E03 PASS  FOCUS test 008: routed to HEART, CTR 0.461 ± 0.005 vs reference 0.435, reliability OK, reference range 'not established'
+E04 PASS  heart viewport switches to the TTA uncertainty map
+E05 PASS  print report for the heart result renders (screenshot + PDF)
 E06 PASS  dark console theme by default; light theme toggles and back
-E07 PASS  corrupted upload shows the API's 400 message
-E08 PASS  wrong file type rejected in the browser
-E09 PASS  evidence locker: live segmentation, plane-gate and CTG metrics with figures
-E10 PASS  mobile (390 px): landing and scan results render, no horizontal scroll
-E11 PASS  GA outside 14-40 weeks rejected in the form (button disabled)
-E12 PASS  GA 20+0 on 544_HC.png: plane check PASS, centile card (42nd) and chart shown
-E13 PASS  544_HC.png: HC shown as HC ± TTA SD (170.9 ± 1.6mm), reliability OK
-E14 PASS  viewport tab switches to the TTA uncertainty map
-E15 PASS  report from ultrasound alone: Routine, CTG listed as not assessed
-E16 PASS  Normal CTG example (held-out test) -> NORMAL; report Routine with every input assessed
-E17 PASS  Pathological CTG -> PATHOLOGICAL with SHAP chart; report escalates to Urgent review (R1 lit in the decision trace, session tray updated); printed report includes it
-E18 PASS  out-of-range CTG input (LB 400 bpm) rejected in the form
-E19 PASS  794_HC.png: 'Low: re-scan' reliability and quality warning shown
-E20 PASS  femur image Patient00647_Plane5_1_of_1.png: plane check WARN ('femur'), HC withheld
-E21 PASS  Swagger UI lists the endpoints
-21 UI checks passed
+E07 PASS  FOCUS test 044 (worst test case): heart route, 'Low: re-scan' flag shown
+E08 PASS  006_HC.png: routed to RE-ACQUIRE; 'Analyse as head' measures HC 67.3 mm (reference 67.84 mm) with the plane warning kept
+E09 PASS  corrupted upload shows the API's 400 message
+E10 PASS  wrong file type rejected in the browser
+E11 PASS  evidence locker: live heart, routing, head, plane-gate and CTG metrics with figures
+E12 PASS  mobile (390 px): landing and heart results render, no horizontal scroll
+E13 PASS  GA outside 14-40 weeks rejected in the form (button disabled)
+E14 PASS  544_HC.png with GA 20+0: routed to HEAD, plane check PASS, centile 42nd and chart
+E15 PASS  544_HC.png: HC shown as HC ± TTA SD (170.9 ± 1.6mm), reliability OK
+E16 PASS  head viewport switches to the TTA uncertainty map
+E17 PASS  summary from a head image alone: Routine; heart rate and heart ultrasound listed as not assessed
+E18 PASS  Normal CTG example (held-out test) -> NORMAL; summary Routine, heart rate now assessed
+E19 PASS  Pathological CTG -> summary Urgent review (R1 lit, session tray updated, printed report)
+E20 PASS  out-of-range CTG input (LB 400 bpm) rejected in the form
+E21 PASS  heart image + Normal CTG: Fetal health summary Routine, Heart section first with the CTR, HC centile listed as not assessed
+E22 PASS  794_HC.png: head route, 'Low: re-scan' reliability shown
+E23 PASS  femur image: routed to RE-ACQUIRE ('fetal femur'); forced heart analysis reports no CTR
+E24 PASS  Swagger UI lists /analyze, /heart/predict and the other endpoints
+24 UI checks passed
