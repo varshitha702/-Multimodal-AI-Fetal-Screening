@@ -28,7 +28,7 @@ export default function Landing() {
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border bg-card/60 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
               <span className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_hsl(var(--primary))]" />
-              Multimodal fetal screening · research prototype
+              Fetal Heart &amp; Health Screening · research prototype
             </p>
             <h1 className="mt-6 font-display text-5xl font-semibold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
               Measure only
@@ -36,8 +36,9 @@ export default function Landing() {
               what you can <span className="text-gradient">trust.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-              FetalAI checks that an ultrasound is the right plane before it measures, reports fetal head circumference
-              with its uncertainty, reads the CTG, and explains one combined screening summary.
+              FetalAI first identifies what an ultrasound shows. A heart view gets the fetal heart and thorax measured
+              (cardiothoracic ratio); the head is one part (circumference and centile); the CTG gives the fetal heart
+              rate; and one Fetal health summary explains it all, heart first, each value with its uncertainty.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
@@ -55,8 +56,8 @@ export default function Landing() {
             </div>
             <dl className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t pt-6">
               {[
-                ["2.18 mm", "HC error"],
-                ["94.0 %", "plane accuracy"],
+                ["0.920", "heart Dice"],
+                ["96.8 %", "heart views recognised"],
                 ["27/27", "pathological CTG"],
               ].map(([v, l]) => (
                 <div key={l}>
@@ -86,14 +87,14 @@ export default function Landing() {
         <div className="relative mx-auto flex max-w-7xl flex-col items-center px-4 py-24 text-center">
           <p className="readout text-primary">Try it</p>
           <h2 className="mt-3 max-w-2xl font-display text-3xl font-semibold tracking-tight sm:text-5xl">
-            Drop a scan. Watch every stage decide.
+            Drop any fetal scan. Watch it decide: heart, head or re-acquire.
           </h2>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/scan" className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 font-medium text-primary-foreground">
               Start with an ultrasound <ArrowRight className="size-4" />
             </Link>
             <Link href="/ctg" className="inline-flex h-11 items-center gap-2 rounded-lg border px-5 font-medium hover:border-primary/50">
-              Or a CTG record
+              Or the fetal heart rate (CTG)
             </Link>
           </div>
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowRight, Crosshair, GitMerge, Printer, ShieldCheck, Sigma } from "lucide-react";
+import { Activity, ArrowRight, Crosshair, GitMerge, HeartPulse, Printer, ShieldCheck, Sigma } from "lucide-react";
 import Link from "next/link";
 
 import { dataUrl, formatGa, type ScreeningSummary } from "@/lib/api";
@@ -25,7 +25,7 @@ function Verdict({ s }: { s: ScreeningSummary }) {
           <span className="relative size-6 rounded-full" style={{ background: l.color, boxShadow: `0 0 24px ${l.color}` }} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="readout">Screening summary</p>
+          <p className="readout">{s.title ?? "Fetal health summary"} · heart first</p>
           <h2 className={cn("font-display text-4xl font-semibold tracking-tight sm:text-5xl", l.text)}>{s.level}</h2>
           <p className="mt-1 text-muted-foreground">{l.blurb}</p>
         </div>
@@ -44,6 +44,7 @@ function Verdict({ s }: { s: ScreeningSummary }) {
             {s.drivers.map((d) => (
               <li key={d.rule + d.input}>
                 <span className="font-mono text-xs text-muted-foreground">{d.rule}</span>{" "}
+                <span className="readout mr-1 text-[9px]">{d.section}</span>
                 <span className="font-medium">{d.input}:</span> {d.finding} → {d.level}
               </li>
             ))}
@@ -59,68 +60,100 @@ function Verdict({ s }: { s: ScreeningSummary }) {
   );
 }
 
-function InputTiles() {
+type Tile = { icon: typeof Activity; label: string; value: string; sub: string; tone: string; href: string };
+
+/** Inputs grouped as the summary is: Heart -> Growth -> Image quality. */
+function SectionBoard() {
   const { scan, ctg } = useSession();
-  const r = scan.result;
-  const tiles = [
+  const a = scan.result;
+  const h = a?.heart ?? null;
+  const r = a?.head ?? null;
+  const noUs = a ? "" : "no ultrasound yet";
+  const groups: { name: string; tiles: Tile[] }[] = [
     {
-      icon: ShieldCheck,
-      label: "Plane check",
-      value: r ? r.plane_check.status.toUpperCase() : "—",
-      sub: r ? (r.plane_check.plane ?? "unavailable") : "no ultrasound yet",
-      tone: r ? (r.plane_check.status === "pass" ? "ok" : r.plane_check.status === "warn" ? "warn" : "") : "",
-      href: "/scan",
+      name: "Heart",
+      tiles: [
+        {
+          icon: HeartPulse,
+          label: "Heart ultrasound (CTR)",
+          value: h?.ctr != null ? h.ctr.toFixed(3) : h ? "no CTR" : "—",
+          sub: h?.ctr != null ? `± ${h.uncertainty?.ctr_sd?.toFixed(3) ?? "—"} · reference range not established` : h ? "heart or thorax not found" : noUs || "the image was not a heart view",
+          tone: h ? (h.ctr === null ? "warn" : "") : "",
+          href: "/scan",
+        },
+        {
+          icon: Activity,
+          label: "Fetal heart rate (CTG)",
+          value: ctg.result ? ctg.result.predicted_class.toUpperCase() : "—",
+          sub: ctg.result ? `p ${(ctg.result.probabilities[ctg.result.predicted_class] * 100).toFixed(1)}%` : "no CTG yet",
+          tone: ctg.result ? (ctg.result.predicted_class === "Normal" ? "ok" : ctg.result.predicted_class === "Suspect" ? "warn" : "alarm") : "",
+          href: "/ctg",
+        },
+      ],
     },
     {
-      icon: Crosshair,
-      label: "HC centile",
-      value: r?.growth ? `${Math.round(r.growth.centile)}th` : "—",
-      sub: r?.growth
-        ? `z ${r.growth.z_score >= 0 ? "+" : ""}${r.growth.z_score.toFixed(2)} at ${formatGa(r.growth.gestational_age_weeks)} wk`
-        : r
-          ? "needs HC in mm and GA"
-          : "no ultrasound yet",
-      tone: r?.growth ? (r.growth.within_p3_p97 ? "ok" : "warn") : "",
-      href: "/scan",
+      name: "Growth",
+      tiles: [
+        {
+          icon: Crosshair,
+          label: "HC centile",
+          value: r?.growth ? `${Math.round(r.growth.centile)}th` : "—",
+          sub: r?.growth
+            ? `z ${r.growth.z_score >= 0 ? "+" : ""}${r.growth.z_score.toFixed(2)} at ${formatGa(r.growth.gestational_age_weeks)} wk`
+            : r
+              ? "needs HC in mm and GA"
+              : noUs || "needs a head image",
+          tone: r?.growth ? (r.growth.within_p3_p97 ? "ok" : "warn") : "",
+          href: "/scan",
+        },
+      ],
     },
     {
-      icon: Sigma,
-      label: "Reliability",
-      value: r?.uncertainty ? (r.uncertainty.low_reliability ? "LOW" : "OK") : "—",
-      sub: r?.uncertainty?.hc_sd_mm != null ? `HC SD ${r.uncertainty.hc_sd_mm.toFixed(1)} mm` : r ? "TTA not available" : "no ultrasound yet",
-      tone: r?.uncertainty ? (r.uncertainty.low_reliability ? "warn" : "ok") : "",
-      href: "/scan",
-    },
-    {
-      icon: Activity,
-      label: "CTG",
-      value: ctg.result ? ctg.result.predicted_class.toUpperCase() : "—",
-      sub: ctg.result ? `p ${(ctg.result.probabilities[ctg.result.predicted_class] * 100).toFixed(1)}%` : "no CTG yet",
-      tone: ctg.result ? (ctg.result.predicted_class === "Normal" ? "ok" : ctg.result.predicted_class === "Suspect" ? "warn" : "alarm") : "",
-      href: "/ctg",
+      name: "Image quality",
+      tiles: [
+        {
+          icon: ShieldCheck,
+          label: "View",
+          value: a ? (a.routing.analysis_type === "rejected" ? "RE-ACQUIRE" : r ? r.plane_check.status.toUpperCase() : "HEART") : "—",
+          sub: a ? (r ? (r.plane_check.plane ?? "plane check unavailable") : a.routing.analysis_type === "heart" ? "thorax view recognised" : "not a heart or head view") : noUs,
+          tone: a ? (a.routing.analysis_type === "rejected" || r?.plane_check.status === "warn" ? "warn" : "ok") : "",
+          href: "/scan",
+        },
+        {
+          icon: Sigma,
+          label: "Reliability",
+          value: (h ?? r)?.uncertainty ? ((h ?? r)!.uncertainty!.low_reliability ? "LOW" : "OK") : "—",
+          sub: h?.uncertainty ? `CTR SD ${h.uncertainty.ctr_sd?.toFixed(3) ?? "—"}` : r?.uncertainty?.hc_sd_mm != null ? `HC SD ${r.uncertainty.hc_sd_mm.toFixed(1)} mm` : a ? "TTA not available" : noUs,
+          tone: (h ?? r)?.uncertainty ? ((h ?? r)!.uncertainty!.low_reliability ? "warn" : "ok") : "",
+          href: "/scan",
+        },
+      ],
     },
   ];
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {tiles.map((t) => {
-        const I = t.icon;
-        const missing = t.value === "—";
-        return (
-          <Link
-            key={t.label}
-            href={t.href}
-            className={cn("panel group p-4 transition-colors hover:border-primary/50", missing && "border-dashed")}
-          >
-            <div className="flex items-center justify-between">
-              <I className="size-4 text-primary" />
-              {missing && <span className="readout text-[9px]">assess →</span>}
-            </div>
-            <p className="readout mt-3">{t.label}</p>
-            <p className={cn("font-display text-2xl font-semibold", t.tone && `text-${t.tone}`)}>{t.value}</p>
-            <p className="text-xs text-muted-foreground">{t.sub}</p>
-          </Link>
-        );
-      })}
+    <div className="grid gap-3 lg:grid-cols-[2fr_1fr_2fr]" data-testid="section-board">
+      {groups.map((g) => (
+        <div key={g.name} className="space-y-2">
+          <p className="readout">{g.name}</p>
+          <div className={cn("grid gap-3", g.tiles.length > 1 && "sm:grid-cols-2")}>
+            {g.tiles.map((t) => {
+              const I = t.icon;
+              const missing = t.value === "—";
+              return (
+                <Link key={t.label} href={t.href} className={cn("panel group p-4 transition-colors hover:border-primary/50", missing && "border-dashed")}>
+                  <div className="flex items-center justify-between">
+                    <I className={cn("size-4", g.name === "Heart" ? "text-alarm" : "text-primary")} />
+                    {missing && <span className="readout text-[9px]">assess →</span>}
+                  </div>
+                  <p className="readout mt-3">{t.label}</p>
+                  <p className={cn("font-display text-2xl font-semibold", t.tone && `text-${t.tone}`)}>{t.value}</p>
+                  <p className="text-xs text-muted-foreground">{t.sub}</p>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -175,12 +208,12 @@ export function ReportView() {
           <GitMerge className="size-8 text-primary" />
           <p className="font-display text-2xl font-semibold">Nothing to combine yet</p>
           <p className="max-w-md text-muted-foreground">
-            Analyse an ultrasound and/or classify a CTG record. The report combines whatever is available and lists what
-            was not assessed.
+            Analyse an ultrasound (heart or head) and/or classify a CTG record. The Fetal health summary combines whatever
+            is available, heart first, and lists what was not assessed.
           </p>
           <div className="flex gap-3">
-            <Link href="/scan" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Start a scan</Link>
-            <Link href="/ctg" className="rounded-lg border px-4 py-2 text-sm">Classify a CTG</Link>
+            <Link href="/scan" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Start with an ultrasound</Link>
+            <Link href="/ctg" className="rounded-lg border px-4 py-2 text-sm">Assess the fetal heart rate</Link>
           </div>
         </div>
       </div>
@@ -190,19 +223,23 @@ export function ReportView() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-6">
       <Verdict s={summary} />
-      <InputTiles />
+      <SectionBoard />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <RuleLadder s={summary} />
         <div className="space-y-4">
-          {r && scan.file && (
+          {(r?.heart || r?.head) && scan.file && (
             <div className="panel overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={dataUrl(r.overlay_png_base64)} alt="Ultrasound overlay" className="aspect-[4/3] w-full bg-black object-contain" />
+              <img src={dataUrl((r.heart ?? r.head)!.overlay_png_base64)} alt="Ultrasound overlay" className="aspect-[4/3] w-full bg-black object-contain" />
               <div className="flex items-center justify-between border-t px-4 py-2 font-mono text-xs">
                 <span className="truncate">{scan.file.name}</span>
-                <span className="text-echo">
-                  {r.head_circumference_mm !== null ? `HC ${r.head_circumference_mm.toFixed(1)}${r.uncertainty?.hc_sd_mm != null ? ` ± ${r.uncertainty.hc_sd_mm.toFixed(1)}` : ""} mm` : "HC withheld"}
-                </span>
+                {r.heart ? (
+                  <span className="text-alarm">{r.heart.ctr !== null ? `CTR ${r.heart.ctr.toFixed(3)}${r.heart.uncertainty?.ctr_sd != null ? ` ± ${r.heart.uncertainty.ctr_sd.toFixed(3)}` : ""}` : "no CTR"}</span>
+                ) : (
+                  <span className="text-echo">
+                    {r.head!.head_circumference_mm !== null ? `HC ${r.head!.head_circumference_mm.toFixed(1)}${r.head!.uncertainty?.hc_sd_mm != null ? ` ± ${r.head!.uncertainty.hc_sd_mm.toFixed(1)}` : ""} mm` : "HC withheld"}
+                  </span>
+                )}
               </div>
             </div>
           )}

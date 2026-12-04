@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowRight, Crosshair, GitMerge, ScanLine, ShieldCheck, Sigma, Waves } from "lucide-react";
+import { Activity, ArrowRight, Crosshair, GitMerge, HeartPulse, ShieldCheck, Sigma, Waves } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -10,47 +10,47 @@ import { cn } from "@/lib/utils";
 // Every number on this page comes from outputs/*.json in the repository (held-out evaluations).
 const STAGES = [
   {
-    id: "plane",
+    id: "route",
     icon: ShieldCheck,
-    title: "Plane gate",
-    tag: "EfficientNet-B0 · 2 heads",
-    body: "Before anything is measured, a classifier trained on FETAL_PLANES_DB (split by patient) asks: is this the trans-thalamic plane HC is defined on? If not, the measurement is withheld with a plain re-acquire message.",
-    metric: "94.0 %",
-    metricLabel: "plane accuracy, 5,271 unseen-patient images",
+    title: "Route",
+    tag: "EfficientNet-B0 · heart / head / re-acquire",
+    body: "First question: what does this image show? A classifier trained on FETAL_PLANES_DB (split by patient) sends thorax views to the heart pipeline, trans-thalamic heads to the head pipeline, and asks for anything else to be re-acquired. The heart threshold was fixed on validation data.",
+    metric: "96.8 %",
+    metricLabel: "of unseen FOCUS heart images routed to heart · 0.4 % false heart",
   },
   {
-    id: "segment",
-    icon: ScanLine,
-    title: "Segment",
-    tag: "U-Net · 7.8 M params",
-    body: "A U-Net trained on HC18 outlines the fetal skull. The mask is mapped back to the original resolution so the aspect ratio of the scanner image is preserved.",
-    metric: "0.973",
-    metricLabel: "Dice on the held-out test split",
+    id: "heart",
+    icon: HeartPulse,
+    title: "Heart",
+    tag: "Two-channel U-Net · FOCUS",
+    body: "Heart and thorax are segmented together, ellipses are fitted to both, and the cardiothoracic ratio is their minor-axis ratio, exactly as the FOCUS dataset defines it. No reference range is invented: the ratio is reported, not labelled.",
+    metric: "0.920",
+    metricLabel: "heart Dice (thorax 0.948) · P_CTR 91.1 % on the official test set",
   },
   {
-    id: "measure",
+    id: "head",
     icon: Crosshair,
-    title: "Measure",
-    tag: "Ellipse fit · Ramanujan",
-    body: "An ellipse is fitted to the skull and its perimeter becomes HC in millimetres, then placed on the INTERGROWTH-21st growth standard for the gestational age.",
+    title: "Head",
+    tag: "Plane gate · U-Net · Ramanujan",
+    body: "The head is one part: the trans-thalamic plane is confirmed, the skull is segmented on HC18, an ellipse gives HC in millimetres, and INTERGROWTH-21st places it on the growth standard for the gestational age.",
     metric: "2.18 mm",
-    metricLabel: "mean absolute HC error (151 test images)",
+    metricLabel: "mean absolute HC error (151 test images) · Dice 0.973",
   },
   {
     id: "trust",
     icon: Sigma,
     title: "Trust",
     tag: "8-pass test-time augmentation",
-    body: "The same image is re-measured under flips, zooms and contrast changes. The spread becomes HC ± SD and a per-pixel uncertainty map; large spreads raise a re-scan flag.",
-    metric: "3.68 vs 1.99",
-    metricLabel: "mm error, flagged vs unflagged images",
+    body: "Every image is re-measured under flips, zooms and contrast changes. The spread becomes CTR ± SD or HC ± SD and an uncertainty map; large spreads raise a re-scan flag with thresholds fixed on validation.",
+    metric: "2.3×",
+    metricLabel: "larger CTR error on flagged images (0.068 vs 0.029)",
   },
   {
     id: "fuse",
     icon: GitMerge,
     title: "Fuse",
     tag: "XGBoost + SHAP · rules R1–R9",
-    body: "A CTG record is classified Normal / Suspect / Pathological with the features that drove it. Documented rules combine everything into Routine, Review recommended or Urgent review.",
+    body: "The CTG gives the fetal heart rate class with the features that drove it. A documented rule set builds the Fetal health summary, heart first: heart → growth → image quality, with everything not assessed listed.",
     metric: "0.963",
     metricLabel: "CTG macro-F1 · 27/27 pathological caught",
   },
@@ -72,14 +72,14 @@ export function Pipeline() {
       <div className="reveal max-w-2xl">
         <p className="readout text-primary">01 · The pipeline</p>
         <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-          Five stages between an image and a decision.
+          Five stages between an image and a decision, heart first.
         </h2>
         <p className="mt-3 text-muted-foreground">
           Each stage is a separate, tested module with its own held-out evaluation. Pick a stage.
         </p>
       </div>
       <div
-        className="reveal mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]"
+        className="reveal mt-10 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
       >
@@ -151,22 +151,22 @@ export function Pipeline() {
 
 const QUESTIONS = [
   {
-    q: "Is this even the right image?",
-    a: "Scanners measure whatever they are shown. FetalAI checks the plane first and refuses to report an HC on a femur, an abdomen or the wrong brain plane, unless the user explicitly overrides.",
-    stat: "99.8 %",
-    statLabel: "non-brain images rejected",
+    q: "What is this image?",
+    a: "Scanners measure whatever they are shown. FetalAI identifies the view first: heart, head or re-acquire. It never reports a heart ratio on a femur or a head circumference on the wrong plane, unless the user explicitly chooses.",
+    stat: "96.8 %",
+    statLabel: "unseen heart views recognised · 0.4 % false heart",
     icon: ShieldCheck,
   },
   {
     q: "How much should I trust this number?",
-    a: "Every HC comes with ± SD from eight re-measurements and a map of where the outline is uncertain. Thresholds were fixed on validation data before testing.",
-    stat: "ρ 0.27",
-    statLabel: "SD vs real error (modest, reported as is)",
+    a: "Every CTR and HC comes with ± SD from eight re-measurements and a map of where the outline is uncertain. Thresholds were fixed on validation data before testing, and the weaknesses are reported.",
+    stat: "2.3×",
+    statLabel: "CTR error on flagged vs unflagged images",
     icon: Waves,
   },
   {
-    q: "What does the rest of the picture say?",
-    a: "A CTG record is classified with its reasons (SHAP), and a transparent rule set merges ultrasound and CTG into one summary that lists what drove it and what was not assessed.",
+    q: "What does the heart say?",
+    a: "The heart is seen twice: its size in the chest (cardiothoracic ratio) and its rhythm (CTG class with SHAP reasons). A transparent rule set puts both first in one Fetal health summary that lists what drove it and what was not assessed.",
     stat: "27 / 27",
     statLabel: "pathological CTGs caught on test",
     icon: Activity,
@@ -249,22 +249,25 @@ export function MetricsWall() {
         </Link>
       </div>
       <div className="reveal mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-        <Counter value={0.973} decimals={3} label="Dice, head segmentation" sub="HC18 test split, n = 151" />
+        <Counter value={0.92} decimals={3} label="Dice, heart" sub="FOCUS official test, n = 50 (thorax 0.948)" />
+        <Counter value={91.1} decimals={1} suffix=" %" label="CTR precision (P_CTR)" sub="published U-Net baseline 90.2 %" />
+        <Counter value={96.8} decimals={1} suffix=" %" label="Heart views routed to heart" sub="FOCUS images unseen by the router, n = 123" />
+        <Counter value={0.973} decimals={3} label="Dice, head" sub="HC18 test split, n = 151" />
         <Counter value={2.18} decimals={2} suffix=" mm" label="HC mean absolute error" sub="Bland–Altman bias −0.10 mm" />
         <Counter value={94.0} decimals={1} suffix=" %" label="Plane accuracy" sub="FETAL_PLANES_DB official test, n = 5,271" />
         <Counter value={0.963} decimals={3} label="CTG macro-F1" sub="UCI CTG test split, n = 321" />
-        <Counter value={0.014} decimals={3} label="Calibration error (ECE)" sub="plane head, after temperature scaling" />
-        <Counter value={95.7} decimals={1} suffix=" %" label="Trans-thalamic accepted" sub="at the validation-chosen threshold" />
-        <Counter value={0.06} decimals={2} suffix=" mm" label="Growth-standard fidelity" sub="all 189 INTERGROWTH-21st cells" />
-        <Counter value={183} label="Automated tests" sub="unit, API, browser end-to-end" />
+        <Counter value={TESTS_TOTAL} label="Automated tests" sub="unit, API, browser end-to-end" />
       </div>
     </section>
   );
 }
 
+const TESTS_TOTAL = 246; // docs/TESTING.md summary table: 219 Python + 3 smoke + 24 browser end-to-end
+
 const DATASETS = [
+  { name: "FOCUS", what: "Four-chamber heart ultrasound, heart + thorax ellipses", n: "300 images · 215 patients", role: "Heart + CTR" },
   { name: "HC18", what: "Fetal head ultrasound with HC annotations", n: "999 images · 806 exams", role: "Segment + measure" },
-  { name: "FETAL_PLANES_DB", what: "Six maternal-fetal planes, brain sub-planes", n: "12,400 images · 1,792 patients", role: "Plane gate" },
+  { name: "FETAL_PLANES_DB", what: "Six maternal-fetal planes, brain sub-planes", n: "12,400 images · 1,792 patients", role: "Routing + plane gate" },
   { name: "UCI Cardiotocography", what: "21 SisPorto CTG features, expert NSP labels", n: "2,126 records", role: "CTG branch" },
 ];
 
@@ -272,7 +275,7 @@ export function Datasets() {
   const ref = useReveal<HTMLElement>();
   return (
     <section ref={ref} className="mx-auto max-w-7xl px-4 pb-24">
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {DATASETS.map((d, i) => (
           <div key={d.name} className="reveal panel p-5" style={{ transitionDelay: `${i * 80}ms` }}>
             <p className="readout">{d.role}</p>
@@ -288,9 +291,11 @@ export function Datasets() {
 
 const NOT_CLAIMED = [
   ["Clinical validation", "Trained and tested on public research datasets only. Not a medical device."],
+  ["A CTR reference range", "No accessible primary source gives a normal range for this ratio: the CTR is reported, never labelled abnormal."],
+  ["Four-chamber specificity", "FETAL_PLANES_DB labels only \"thorax\", so another thorax view can reach the heart pipeline."],
   ["Plane gate everywhere", "Accepts only 60.3 % of HC18 images (31.5 % of early-gestation heads): different machines, earlier pregnancies."],
-  ["A calibrated combined risk", "Ultrasound and CTG data come from different patients, so the summary is rule-based and illustrative."],
-  ["Perfect uncertainty", "The SD tracks the error only modestly (ρ 0.27); 10 of the 16 largest errors are not flagged."],
+  ["A calibrated combined risk", "Heart, head and CTG data come from different patients, so the summary is rule-based and illustrative."],
+  ["Perfect uncertainty", "The CTR SD does not track the per-image error (only the flag does); the HC SD only modestly (ρ 0.27)."],
 ];
 
 export function Honesty() {
@@ -322,7 +327,7 @@ export function Honesty() {
   );
 }
 
-const STACK = ["PyTorch 2.5 · CUDA", "U-Net", "EfficientNet-B0", "Temperature scaling", "Test-time augmentation", "XGBoost", "SHAP", "FastAPI", "Pydantic v2", "Next.js 15", "React 19", "TypeScript", "Tailwind", "Docker Compose", "pytest", "Playwright", "GitHub Actions"];
+const STACK = ["PyTorch 2.5 · CUDA", "Two-channel U-Net", "U-Net", "EfficientNet-B0", "Routing", "Temperature scaling", "Test-time augmentation", "XGBoost", "SHAP", "FastAPI", "Pydantic v2", "Next.js 15", "React 19", "TypeScript", "Tailwind", "Docker Compose", "pytest", "Playwright", "GitHub Actions"];
 
 export function StackMarquee() {
   return (
@@ -339,11 +344,11 @@ export function StackMarquee() {
 }
 
 const TEAM = [
-  ["Pujari Varshitha", "Data and preprocessing", "HC18 pipeline, FETAL_PLANES_DB data"],
-  ["Nachiketha K G", "Models and evaluation", "U-Net, plane classifier, TTA uncertainty"],
-  ["Vishwas K", "Backend and integration", "FastAPI, gate and uncertainty APIs, fusion"],
-  ["Rakshitha V", "Frontend", "Web app, workstation, report"],
-  ["Yashwanth Gowda M N", "Testing and CTG", "Test suites, CI, CTG model"],
+  ["Pujari Varshitha", "Data and preprocessing", "FOCUS, HC18 and FETAL_PLANES_DB pipelines, splits"],
+  ["Nachiketha K G", "Models and evaluation", "Heart and head U-Nets, plane classifier and routing, TTA"],
+  ["Vishwas K", "Backend and integration", "FastAPI, routing and heart APIs, Fetal health summary"],
+  ["Rakshitha V", "Frontend", "Heart-first web app, workstation, report"],
+  ["Yashwanth Gowda M N", "Testing and CTG", "Test suites, CI, CTG model, documentation"],
 ];
 
 export function Team() {

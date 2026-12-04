@@ -15,10 +15,11 @@ const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-display", 
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "FetalAI | Multimodal fetal screening prototype",
+  title: "FetalAI | Fetal Heart & Health Screening",
   description:
-    "Standard-plane check, head-circumference measurement with uncertainty, CTG classification and an explained " +
-    "screening summary. Academic research prototype, not a medical device.",
+    "Heart first: the image is identified (heart, head or re-acquire), the fetal heart and thorax are measured " +
+    "(cardiothoracic ratio), the head as one part (HC, centile), the fetal heart rate from the CTG, and one explained " +
+    "Fetal health summary. Academic research prototype, not a medical device.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -44,16 +45,16 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                     <Wordmark />
                   </div>
                   <p className="max-w-sm text-muted-foreground">
-                    B.Tech Major Project, REVA University. Multimodal fetal screening prototype built on public data:
-                    HC18, FETAL_PLANES_DB and UCI Cardiotocography.
+                    B.Tech Major Project, REVA University. Fetal Heart &amp; Health Screening prototype built on public
+                    data: FOCUS, FETAL_PLANES_DB, HC18 and UCI Cardiotocography.
                   </p>
                 </div>
                 <div className="space-y-2">
                   <p className="readout">Workspace</p>
                   <ul className="space-y-1 text-muted-foreground">
-                    <li><Link className="hover:text-foreground" href="/scan">Ultrasound scan</Link></li>
-                    <li><Link className="hover:text-foreground" href="/ctg">CTG lab</Link></li>
-                    <li><Link className="hover:text-foreground" href="/report">Screening report</Link></li>
+                    <li><Link className="hover:text-foreground" href="/scan">Ultrasound: heart or head</Link></li>
+                    <li><Link className="hover:text-foreground" href="/ctg">Fetal heart rate (CTG)</Link></li>
+                    <li><Link className="hover:text-foreground" href="/report">Fetal health summary</Link></li>
                   </ul>
                 </div>
                 <div className="space-y-2">

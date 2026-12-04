@@ -53,13 +53,13 @@ function Limitation({ children }: { children: React.ReactNode }) {
   );
 }
 
-const TABS = ["Segmentation", "Plane gate", "Uncertainty", "CTG", "Fusion"] as const;
+const TABS = ["Heart", "Routing", "Head (HC)", "Plane gate", "Uncertainty", "CTG", "Fusion"] as const;
 type Tab = (typeof TABS)[number];
 
 export function EvidenceLocker() {
   const [info, setInfo] = useState<ModelInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("Segmentation");
+  const [tab, setTab] = useState<Tab>("Heart");
   const [zoom, setZoom] = useState<{ src: string; caption: string } | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -85,6 +85,8 @@ export function EvidenceLocker() {
   const u = info?.uncertainty as Any;
   const um = u?.test_metrics;
   const c = info?.ctg_classifier as Any;
+  const hm = info?.heart_model as Any;
+  const ro = info?.routing as Any;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6" data-testid="model-info">
@@ -118,7 +120,81 @@ export function EvidenceLocker() {
         </div>
       </div>
 
-      {tab === "Segmentation" && (
+      {tab === "Heart" && (
+        <section className="space-y-6 animate-in fade-in duration-300" data-testid="heart-info">
+          <Claim title="Heart and thorax are segmented on par with the published baseline.">
+            Two-channel U-Net trained on FOCUS (four-chamber views, patients recovered from FETAL_PLANES_DB, duplicates
+            removed), evaluated on the official 50-image test set. CTR = heart minor axis / thorax minor axis, as FOCUS
+            defines it.
+          </Claim>
+          {hm?.test_metrics ? (
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <MetricCard label="Dice heart" value={hm.test_metrics.dice_cardiac.toFixed(3)} hint="published U-Net 0.891" highlight />
+              <MetricCard label="Dice thorax" value={hm.test_metrics.dice_thorax.toFixed(3)} hint="published U-Net 0.940" />
+              <MetricCard label="CTR mean abs. error" value={hm.test_metrics.ctr_mae.toFixed(3)} hint={`bias ${hm.test_metrics.ctr_bias >= 0 ? "+" : ""}${hm.test_metrics.ctr_bias.toFixed(3)}`} />
+              <MetricCard label="P CTR (FOCUS metric)" value={`${hm.test_metrics.p_ctr_percent.toFixed(1)}%`} hint="published U-Net 90.2 %" />
+            </div>
+          ) : (
+            <Pending error={!!error} />
+          )}
+          <Figure src="/evidence/heart_examples.png" caption="Best, median and worst CTR error on the FOCUS test set (red heart, green thorax, white reference)" onOpen={setZoom} />
+          <div className="grid gap-6 md:grid-cols-2">
+            <Figure src="/evidence/heart_ctr_agreement.png" caption="Predicted vs reference CTR and Bland–Altman plot (n = 50)" onOpen={setZoom} />
+            {hm?.uncertainty ? (
+              <div className="grid content-start gap-3">
+                <MetricCard
+                  label="Flagged low reliability"
+                  value={`${hm.uncertainty.test_flag.n_flagged} / 50`}
+                  hint={`MAE ${hm.uncertainty.test_flag.mae_flagged.toFixed(3)} flagged vs ${hm.uncertainty.test_flag.mae_unflagged.toFixed(3)} unflagged`}
+                  tone="warn"
+                />
+                <MetricCard
+                  label="SD vs error (Spearman)"
+                  value={`ρ ${hm.uncertainty.test_spearman.ctr_sd_vs_abs_error.rho.toFixed(2)}`}
+                  hint={`p = ${hm.uncertainty.test_spearman.ctr_sd_vs_abs_error.p_value}: the SD does not track the error; the flag does`}
+                />
+              </div>
+            ) : null}
+          </div>
+          <Sources files={["outputs/heart_test_metrics.json", "outputs/heart_uncertainty_metrics.json", "data/splits/focus_split.csv", "docs/MODEL_CARD.md"]} />
+          <Limitation>
+            CTR agreement is moderate (r 0.54) with a +0.027 bias on test that validation did not show; the worst case is a
+            thorax under-segmentation. No reference range is established, so the CTR is never labelled abnormal. 196
+            training images from one source (two Barcelona hospitals).
+          </Limitation>
+        </section>
+      )}
+
+      {tab === "Routing" && (
+        <section className="space-y-6 animate-in fade-in duration-300" data-testid="routing-info">
+          <Claim title="The system first decides what the image shows.">
+            The calibrated plane classifier routes every image: trans-thalamic head → head pipeline; P(thorax) above a
+            validation-chosen threshold → heart pipeline; anything else → re-acquire. The user can always override.
+          </Claim>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <MetricCard label="Unseen FOCUS → heart" value="96.8%" hint="119 / 123 images the classifier never saw" highlight />
+            <MetricCard label="Non-thorax → heart" value="0.4%" hint="19 / 4,611 FETAL_PLANES_DB test images" />
+            <MetricCard label="Trans-thalamic → head" value="95.6%" hint="731 / 765 test images" />
+            <MetricCard label="Heart threshold" value={ro ? ro.heart_threshold.toFixed(3) : "—"} hint={ro ? `validation thorax recall ${pct(ro.validation.thorax_recall)}` : "P(thorax)"} />
+          </div>
+          <div className="grid gap-6 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+            <Figure src="/evidence/routing_confusion.png" caption="Route chosen for held-out images by true class (FETAL_PLANES_DB test, unseen FOCUS, HC18 test)" onOpen={setZoom} />
+            <div className="space-y-3 text-sm">
+              <Limitation>
+                FETAL_PLANES_DB labels only &quot;thorax&quot;, not the cardiac view, so a non-four-chamber thorax image can reach
+                the heart pipeline (84.9 % of all thorax test images are routed to heart).
+              </Limitation>
+              <Limitation>
+                HC18 keeps the known domain gap of the head gate: 58 % routed to head, 41 % to re-acquire; one early-gestation
+                head (019_2HC) was routed to heart.
+              </Limitation>
+            </div>
+          </div>
+          <Sources files={["outputs/routing_calibration.json", "outputs/routing_metrics.json", "ml/routing.py"]} />
+        </section>
+      )}
+
+      {tab === "Head (HC)" && (
         <section className="space-y-6 animate-in fade-in duration-300">
           <Claim title="The HC measurement is accurate to about 2 mm on unseen fetuses.">
             U-Net trained on HC18 with a group-level split (806 examination groups), evaluated on 151 held-out images at
@@ -271,8 +347,9 @@ export function EvidenceLocker() {
       {tab === "Fusion" && (
         <section className="space-y-6 animate-in fade-in duration-300">
           <Claim title="The combined summary is transparent by design.">
-            Rule-based, decision-level fusion: a pathological CTG always escalates; any other abnormal input gives Review
-            recommended; missing inputs are listed, never assumed normal. Every rule has a unit test.
+            Rule-based, decision-level Fetal health summary, heart first (Heart → Growth → Image quality): a pathological
+            CTG always escalates; any other abnormal input gives Review recommended; the CTR is shown for information (no
+            reference range); missing inputs are listed, never assumed normal. Every rule has a unit test.
           </Claim>
           <div className="grid gap-3 md:grid-cols-2">
             {[

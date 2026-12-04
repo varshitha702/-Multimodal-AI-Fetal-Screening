@@ -31,9 +31,11 @@ before(async () => {
 
 after(() => server?.kill());
 
-test("S1 landing page renders the pitch, the hero scan and the disclaimer", async () => {
+test("S1 landing page renders the heart-first pitch, the hero scan and the disclaimer", async () => {
   const html = await (await fetch(BASE)).text();
   assert.match(html, /Measure only/);
+  assert.match(html, /Fetal Heart &amp; Health Screening/);
+  assert.match(html, /four-chamber view/);
   assert.match(html, /not a medical device/);
   assert.match(html, /Open the workstation/);
   assert.match(html, /What we do not claim/);
@@ -42,8 +44,8 @@ test("S1 landing page renders the pitch, the hero scan and the disclaimer", asyn
 test("S2 workspace pages render", async () => {
   const pages = {
     "/scan": /Drop an ultrasound image here/,
-    "/ctg": /Cardiotocography classification/,
-    "/report": /One summary, every reason shown/,
+    "/ctg": /Fetal heart-rate assessment/,
+    "/report": /Heart first, every reason shown/,
     "/evidence": /Every claim, with its numbers/,
   };
   for (const [path, re] of Object.entries(pages)) {
@@ -52,7 +54,9 @@ test("S2 workspace pages render", async () => {
     assert.match(await res.text(), re, path);
   }
   const scan = await (await fetch(`${BASE}/scan`)).text();
-  assert.match(scan, /Pixel spacing \(mm \/ pixel\)/);
+  assert.match(scan, /Heart first\. Then the head\./);
+  assert.match(scan, /What is the image\?/);
+  assert.match(scan, /Pixel spacing \(head images\)/);
 });
 
 test("S3 old /model link redirects to /evidence; unknown route returns 404", async () => {

@@ -18,8 +18,8 @@ Raw logs: `docs/evidence/pytest_run.txt`, `docs/evidence/frontend_smoke_run.txt`
 | Fetal heart: FOCUS split, CTR, segmentation, TTA (H01–H20) | pytest | 20 | 20 | 0 | 0 |
 | INTERGROWTH-21st verification (G01–G08) | pytest | 14 (incl. all 189 published table cells) | 14 | 0 | 0 |
 | Frontend smoke (S1–S3) | `node --test` against `next start` | 3 | 3 | 0 | 0 |
-| End-to-end UI (E01–E21) | Playwright + Chrome, live backend and GPU models | 21 | 21 | 0 | 0 |
-| **Total** | | **243** | **243** | **0** | **0** |
+| End-to-end UI (E01–E24) | Playwright + Chrome, live backend and GPU models | 24 | 24 | 0 | 0 |
+| **Total** | | **246** | **246** | **0** | **0** |
 
 Feature A (standard-plane gate) added T26–T32, P01–P13 and the plane steps in E03, E04, E12 and E13;
 Feature B (TTA uncertainty) added T33–T38, Q01–Q09 and E13–E15. The Python suite is **117 passed** locally
@@ -29,7 +29,7 @@ Feature C (CTG + screening summary) added T39–T45, C01–C08, F01–F14 and E1
 **159 passed** locally (`docs/evidence/pytest_run.txt`). The CTG model is committed, so the CTG API and model
 tests also run in CI; only C07–C08 need the raw `CTG.xls` (skipped in CI like the other *data* tests).
 
-Brief 3 step 1 (fetal heart) added H01–H20; step 2 (routing + API) added R01–R07 and T46–T58; step 3 (Fetal health summary) rewrote F01–F14 for the new rule numbers and added F15–F24 and T59–T61. The Python suite is **219 passed** locally (4 Dec 2026). H08 needs the committed split only; H09 and H18 need the FOCUS images (skipped in CI like the other *data* tests).
+Brief 3 step 1 (fetal heart) added H01–H20; step 2 (routing + API) added R01–R07 and T46–T58; step 3 (Fetal health summary) rewrote F01–F14 for the new rule numbers and added F15–F24 and T59–T61. The Python suite is **219 passed** locally (4 Dec 2026). Step 4 (heart-first website) rewrote the UI checks: S1–S2 and E01–E24 (`docs/evidence/ui_e2e_run.txt`, `docs/evidence/frontend_smoke_run.txt`). H08 needs the committed split only; H09 and H18 need the FOCUS images (skipped in CI like the other *data* tests).
 
 Static checks: `ruff check .` (Python) clean; `npm run lint`, `npm run typecheck`, `npm run build` clean.
 
@@ -288,40 +288,44 @@ intergrowth21.com `grow_fetal-zs_hc_table.pdf`).
 
 | ID | Case | Result |
 |---|---|---|
-| S1 | Landing page renders the pitch, the hero scan, "What we do not claim" and the disclaimer | Pass |
-| S2 | `/scan`, `/ctg`, `/report`, `/evidence` render (upload area and pixel-spacing input on `/scan`) | Pass |
+| S1 | Landing page renders the heart-first pitch ("Fetal Heart & Health Screening"), the four-chamber hero, "What we do not claim" and the disclaimer | Pass |
+| S2 | `/scan`, `/ctg`, `/report`, `/evidence` render with their heart-first titles; `/scan` shows the Detect/Heart/Head choice and the pixel-spacing input for head images | Pass |
 | S3 | Old `/model` link redirects (307) to `/evidence`; unknown route returns 404 | Pass |
 
 ## End-to-end UI check (`scripts/ui_e2e.py`)
 
-Real Chrome, real backend, trained models on the GPU, against the **production build** of the multi-page UI
-(Overview, Scan, CTG, Report, Evidence). Workspace pages are reached through the in-app links so the shared
-session (scan → CTG → report) is tested as a user would use it. Demo image `006_HC.png` is from the held-out test split
-(reference HC 67.84 mm, an early-gestation image that the plane gate does **not** accept; see `MODEL_CARD.md`).
+Real Chrome, real backend, trained models on the GPU, against the **production build** of the heart-first UI
+(Overview, Ultrasound, Heart rate, Health summary, Evidence). Workspace pages are reached through the in-app links
+so the shared session (ultrasound → CTG → summary) is tested as a user would use it. Images: the bundled dataset
+samples (FOCUS test 008 and 044, HC18 794, a FETAL_PLANES_DB test femur) and HC18 test-split files uploaded directly
+(`006_HC.png`, `544_HC.png`). Log: `docs/evidence/ui_e2e_run.txt` (4 Dec 2026).
 
 | ID | Case | Result |
 |---|---|---|
-| E01 | Landing page: live-scan hero, pipeline, disclaimer, "Model ready" status | Pass |
-| E02 | "Open the workstation" → empty viewport; uploading an HC18 image auto-fills its pixel spacing (0.06560565 mm/px) | Pass |
-| E03 | Analyse → plane-check WARN badge, plane stage of the stage rail marked "warn"; HC withheld | Pass |
-| E04 | "Measure anyway (override)" → HC 67.3 mm vs reference 67.84 mm (asserted within 5 mm), warning kept | Pass |
-| E05 | Print report renders (screenshot + PDF) | Pass |
+| E01 | Landing: heart-first rebrand, four-chamber hero replay, pipeline, disclaimer, "Model ready" | Pass |
+| E02 | Ultrasound workstation: empty state, Detect/Heart/Head choice, 5 dataset sample images | Pass |
+| E03 | FOCUS test 008 → route badge HEART; CTR 0.461 ± 0.005 vs reference 0.435 (asserted within 0.05); reliability OK; "reference range not established" | Pass |
+| E04 | Heart viewport switches to the TTA uncertainty map | Pass |
+| E05 | Print report for the heart result (heart section, CTR) renders (screenshot + PDF) | Pass |
 | E06 | Dark console theme by default; light theme toggles and back | Pass |
-| E07 | Corrupted upload shows the API's 400 message | Pass |
-| E08 | Wrong file type is rejected in the browser | Pass |
-| E09 | Evidence locker: live segmentation, plane-gate and CTG metrics with figures (tabs) | Pass |
-| E10 | Mobile (390 px): landing and scan results render, no horizontal scroll | Pass |
-| E11 | Gestational age outside 14–40 weeks rejected in the form (Analyse disabled) | Pass |
-| E12 | GA 20+0 (example input; HC18 has no GA) on `544_HC.png` → plane check PASS, centile card (42nd) and chart | Pass |
-| E13 | `544_HC.png`: HC shown as HC ± TTA SD (170.9 ± 1.6 mm), reliability OK | Pass |
-| E14 | Viewport tab switches to the TTA uncertainty map | Pass |
-| E15 | Report page from the ultrasound result alone: Routine; CTG listed as not assessed | Pass |
-| E16 | CTG page: Normal example (held-out test) → NORMAL; report Routine with every input assessed | Pass |
-| E17 | Pathological example → PATHOLOGICAL with SHAP chart; report escalates to Urgent review, R1 lit in the decision trace, session tray updated; printed report includes it | Pass |
-| E18 | Out-of-range CTG input (LB 400 bpm) rejected in the form | Pass |
-| E19 | `794_HC.png` (held-out test, passes the plane gate): reliability "Low: re-scan" and the quality warning | Pass |
-| E20 | FETAL_PLANES_DB test femur image → plane check WARN ("femur"), HC withheld | Pass |
-| E21 | Swagger UI lists the endpoints | Pass |
+| E07 | FOCUS test 044 (worst CTR error of the test set) → heart route, "Low: re-scan" flag shown | Pass |
+| E08 | `006_HC.png` → route RE-ACQUIRE; "Analyse as head" measures HC 67.3 mm vs reference 67.84 mm (within 5 mm), plane warning kept ("Measured anyway") | Pass |
+| E09 | Corrupted upload shows the API's 400 message | Pass |
+| E10 | Wrong file type is rejected in the browser | Pass |
+| E11 | Evidence locker: live heart, routing, head, plane-gate and CTG metrics with figures (tabs) | Pass |
+| E12 | Mobile (390 px): landing and heart results render, no horizontal scroll | Pass |
+| E13 | Gestational age outside 14–40 weeks rejected in the form (Analyse disabled) | Pass |
+| E14 | `544_HC.png` with GA 20+0 → route HEAD, plane check PASS, centile 42nd and chart | Pass |
+| E15 | `544_HC.png`: HC shown as HC ± TTA SD (170.9 ± 1.6 mm), reliability OK | Pass |
+| E16 | Head viewport switches to the TTA uncertainty map | Pass |
+| E17 | Fetal health summary from the head image alone: Routine; fetal heart rate and heart ultrasound listed as not assessed | Pass |
+| E18 | Normal CTG example (held-out test) → NORMAL; summary Routine, heart rate assessed | Pass |
+| E19 | Pathological CTG → Urgent review, R1 lit in the decision trace, session tray updated; printed report includes it | Pass |
+| E20 | Out-of-range CTG input (LB 400 bpm) rejected in the form | Pass |
+| E21 | Heart image + Normal CTG in a fresh session → Routine; Heart section first with the CTR; HC centile not assessed | Pass |
+| E22 | `794_HC.png` → head route, reliability "Low: re-scan" | Pass |
+| E23 | Femur image → route RE-ACQUIRE ("fetal femur"); forcing heart reports no CTR (never a made-up value) | Pass |
+| E24 | Swagger UI lists `/analyze`, `/heart/predict` and the other endpoints | Pass |
 
 The Phase-1 E01–E12 (before the plane gate) also passed against the **Docker Compose** stack:
 `docs/evidence/ui_e2e_docker_run.txt`.

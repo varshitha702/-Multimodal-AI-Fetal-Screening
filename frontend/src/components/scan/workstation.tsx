@@ -8,6 +8,7 @@ import {
   Crosshair,
   Download,
   FileJson,
+  ImagePlus,
   Loader2,
   Printer,
   RotateCcw,
@@ -23,10 +24,12 @@ import { GrowthPanel } from "@/components/growth-panel";
 import { MetricCard } from "@/components/metric-card";
 import { PlaneCheckCard } from "@/components/plane-check";
 import { PrintReport } from "@/components/print-report";
+import { HeartFindings, HeartMetrics, ctrLabel } from "@/components/scan/heart-result";
+import { RouteBadge } from "@/components/scan/route-badge";
 import { UploadDropzone } from "@/components/upload-dropzone";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ApiError, dataUrl, predict, type Prediction } from "@/lib/api";
+import { analyze as analyzeImage, ApiError, dataUrl, type AnalyzeResponse, type RequestedAnalysis } from "@/lib/api";
 import { lookupPixelSize } from "@/lib/pixel-size";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -40,6 +43,15 @@ const GA_MIN = 14;
 const GA_MAX = 40;
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 
+// Real dataset images (CC BY 4.0, see public/demo/ATTRIBUTION.md); each shows a different route or outcome.
+const DEMOS: { file: string; label: string; note: string; ga?: [string, string] }[] = [
+  { file: "heart_FOCUS_test_008.png", label: "Heart", note: "FOCUS test 008 · typical" },
+  { file: "heart_FOCUS_test_044.png", label: "Heart", note: "FOCUS test 044 · hardest case" },
+  { file: "head_HC18_544_HC.png", label: "Head", note: "HC18 544 · GA 20+0", ga: ["20", "0"] },
+  { file: "head_HC18_794_HC.png", label: "Head", note: "HC18 794 · low reliability" },
+  { file: "femur_FETAL_PLANES_DB_Patient00647.png", label: "Femur", note: "re-acquire" },
+];
+
 function download(href: string, name: string) {
   const a = document.createElement("a");
   a.href = href;
@@ -47,48 +59,66 @@ function download(href: string, name: string) {
   a.click();
 }
 
-function stages(status: Status, hasFile: boolean, r: Prediction | null): { label: string; state: StageState; note?: string }[] {
-  const base = (s: StageState) =>
-    ["Plane", "Segment", "Measure", "Trust", "Centile"].map((label) => ({ label, state: s }));
+type Stage = { label: string; state: StageState; note?: string };
+
+function stages(status: Status, hasFile: boolean, a: AnalyzeResponse | null): Stage[] {
+  const base = (s: StageState): Stage[] => ["Route", "Segment", "Measure", "Trust", "Context"].map((label) => ({ label, state: s }));
   if (status === "loading") return base("running");
-  if (!r) return base(hasFile ? "ready" : "idle");
-  const pc = r.plane_check.status;
-  return [
-    { label: "Plane", state: pc === "pass" ? "done" : pc === "warn" ? "warn" : "skip", note: pc },
-    { label: "Segment", state: r.head_detected ? "done" : "warn", note: r.head_detected ? "head found" : "no head" },
-    {
-      label: "Measure",
-      state: r.head_circumference_mm !== null ? "done" : r.measurement_withheld ? "warn" : "skip",
-      note: r.measurement_withheld ? "withheld" : r.head_circumference_mm !== null ? "HC mm" : "no spacing",
-    },
-    {
-      label: "Trust",
-      state: !r.uncertainty ? "skip" : r.uncertainty.low_reliability ? "warn" : "done",
-      note: !r.uncertainty ? "off" : r.uncertainty.low_reliability ? "re-scan" : "reliable",
-    },
-    { label: "Centile", state: r.growth ? "done" : "skip", note: r.growth ? `${Math.round(r.growth.centile)}th` : "no GA" },
-  ];
+  if (!a) return base(hasFile ? "ready" : "idle");
+  const route: Stage = {
+    label: "Route",
+    state: a.routing.analysis_type === "rejected" ? "warn" : "done",
+    note: a.routing.analysis_type === "rejected" ? "re-acquire" : `${a.routing.analysis_type}${a.routing.overridden ? " (chosen)" : ""}`,
+  };
+  const h = a.heart;
+  if (h) {
+    return [
+      route,
+      { label: "Segment", state: h.heart_detected && h.thorax_detected ? "done" : "warn", note: h.heart_detected && h.thorax_detected ? "heart + thorax" : "not found" },
+      { label: "Measure", state: h.ctr !== null ? "done" : "warn", note: h.ctr !== null ? "CTR" : "no ratio" },
+      { label: "Trust", state: !h.uncertainty ? "skip" : h.uncertainty.low_reliability ? "warn" : "done", note: !h.uncertainty ? "off" : h.uncertainty.low_reliability ? "re-scan" : "reliable" },
+      { label: "Context", state: "skip", note: "no ref. range" },
+    ];
+  }
+  const r = a.head;
+  if (r) {
+    return [
+      route,
+      { label: "Segment", state: r.head_detected ? "done" : "warn", note: r.head_detected ? "head found" : "no head" },
+      {
+        label: "Measure",
+        state: r.head_circumference_mm !== null ? "done" : r.measurement_withheld ? "warn" : "skip",
+        note: r.measurement_withheld ? "withheld" : r.head_circumference_mm !== null ? "HC mm" : "no spacing",
+      },
+      { label: "Trust", state: !r.uncertainty ? "skip" : r.uncertainty.low_reliability ? "warn" : "done", note: !r.uncertainty ? "off" : r.uncertainty.low_reliability ? "re-scan" : "reliable" },
+      { label: "Context", state: r.growth ? "done" : "skip", note: r.growth ? `${Math.round(r.growth.centile)}th centile` : "no GA" },
+    ];
+  }
+  return [route, ...base("skip").slice(1)];
 }
 
 export function ScanWorkstation() {
   const { scan, setScan, ctg, summary } = useSession();
-  const { file, previewUrl, pixelSize, match, gaWeeks, gaDays, result } = scan;
+  const { file, previewUrl, pixelSize, match, gaWeeks, gaDays, analysis, result } = scan;
   const [status, setStatus] = useState<Status>(result ? "done" : "idle");
   const [error, setError] = useState<string | null>(null);
-  const [overriding, setOverriding] = useState(false);
+  const [busy, setBusy] = useState<RequestedAnalysis | null>(null);
   const [view, setView] = useState<View>("overlay");
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const selectFile = useCallback(
-    async (f: File | null) => {
+    async (f: File | null, ga?: [string, string]) => {
       abortRef.current?.abort();
       setError(null);
       setStatus("idle");
       setView("overlay");
       if (previewUrl) URL.revokeObjectURL(previewUrl);
-      setScan({ file: f, previewUrl: f ? URL.createObjectURL(f) : null, result: null, match: null, pixelSize: "" });
+      setScan({
+        file: f, previewUrl: f ? URL.createObjectURL(f) : null, result: null, match: null, pixelSize: "",
+        ...(ga ? { gaWeeks: ga[0], gaDays: ga[1] } : {}),
+      });
       if (f) {
         const hit = await lookupPixelSize(f);
         setScan({ match: hit, pixelSize: hit ? String(hit.pixelSizeMm) : "" });
@@ -96,6 +126,18 @@ export function ScanWorkstation() {
     },
     [previewUrl, setScan],
   );
+
+  async function loadDemo(d: (typeof DEMOS)[number]) {
+    try {
+      const res = await fetch(`/demo/${d.file}`);
+      if (!res.ok) throw new Error(String(res.status));
+      const f = new File([await res.blob()], d.file, { type: "image/png" });
+      await selectFile(f, d.ga ?? ["", ""]);
+    } catch {
+      setError(`Could not load the sample image ${d.file}.`);
+      setStatus("error");
+    }
+  }
 
   const pxValue = pixelSize.trim() === "" ? null : Number(pixelSize);
   const pxInvalid = pxValue !== null && (!Number.isFinite(pxValue) || pxValue < PX_MIN || pxValue > PX_MAX);
@@ -106,46 +148,52 @@ export function ScanWorkstation() {
   const gaInvalid =
     gaGiven && (!Number.isInteger(gaW) || !Number.isInteger(gaD) || gaD < 0 || gaD > 6 || gaValue! < GA_MIN || gaValue! > GA_MAX);
 
-  async function analyze(overridePlaneCheck = false) {
+  async function run(choice?: RequestedAnalysis) {
     if (!file || pxInvalid || gaInvalid) return;
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    if (overridePlaneCheck) setOverriding(true);
+    if (choice) setBusy(choice);
     else setStatus("loading");
     setError(null);
     try {
-      const r = await predict(file, pxValue, gaInvalid ? null : gaValue, controller.signal, overridePlaneCheck);
-      setScan({ result: r });
+      const a = await analyzeImage(file, choice ?? analysis, pxValue, gaInvalid ? null : gaValue, controller.signal);
+      setScan({ result: a });
       setStatus("done");
     } catch (e) {
       if (controller.signal.aborted) return;
       setError(e instanceof ApiError ? e.message : "Unexpected error while analysing the image.");
       setStatus("error");
     } finally {
-      setOverriding(false);
+      setBusy(null);
     }
   }
 
-  const r = status === "done" ? result : null;
+  const a = status === "done" ? result : null;
+  const heart = a?.heart ?? null;
+  const r = a?.head ?? null;
   const u = r?.uncertainty ?? null;
   const e = r?.ellipse ?? null;
+  const overlay = heart?.overlay_png_base64 ?? r?.overlay_png_base64 ?? null;
+  const uncertaintyPng = heart?.uncertainty_png_base64 ?? r?.uncertainty_png_base64 ?? null;
   const viewSrc =
-    r && view === "overlay"
-      ? dataUrl(r.overlay_png_base64)
-      : r && view === "uncertainty" && r.uncertainty_png_base64
-        ? dataUrl(r.uncertainty_png_base64)
+    overlay && view === "overlay"
+      ? dataUrl(overlay)
+      : uncertaintyPng && view === "uncertainty"
+        ? dataUrl(uncertaintyPng)
         : r && view === "mask"
           ? dataUrl(r.mask_png_base64)
           : previewUrl;
   const viewLabel =
-    r && view === "uncertainty"
-      ? `Uncertainty map (SD of ${u?.n_passes ?? 8} TTA passes)`
-      : r && view === "mask"
-        ? "Predicted mask"
-        : r && view === "overlay"
-          ? "Overlay + fitted ellipse"
-          : "Original";
+    viewSrc === previewUrl
+      ? "Original"
+      : view === "uncertainty"
+        ? `Uncertainty map (SD of ${heart?.uncertainty?.n_passes ?? u?.n_passes ?? 8} TTA passes)`
+        : view === "mask"
+          ? "Predicted mask"
+          : heart
+            ? "Heart (red) + thorax (green), fitted ellipses"
+            : "Overlay + fitted ellipse";
   const hcValue =
     !r || r.head_circumference_mm === null
       ? "—"
@@ -154,14 +202,26 @@ export function ScanWorkstation() {
         : r.head_circumference_mm.toFixed(1);
   const stem = file?.name.replace(/\.[^.]+$/, "") ?? "scan";
 
+  function exportJson() {
+    if (!a) return;
+    const strip = <T extends object>(o: T | null) => {
+      if (!o) return o;
+      return Object.fromEntries(Object.entries(o).filter(([k]) => !k.endsWith("png_base64")));
+    };
+    const body = { file: file?.name, routing: a.routing, plane_check: a.plane_check, heart: strip(a.heart), head: strip(a.head), disclaimer: a.disclaimer };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(body, null, 2)], { type: "application/json" }));
+    download(url, `${stem}_fetalai.json`);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return (
     <>
       <div className="mx-auto max-w-7xl px-4 py-6 print:hidden">
         <div className="panel mb-6 px-4 py-4">
-          <StageRail stages={stages(status, !!file, r)} />
+          <StageRail stages={stages(status, !!file, a)} />
         </div>
 
-        <div className="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)_340px]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[300px_minmax(0,1fr)_340px]">
           {/* ---------------- input ---------------- */}
           <section className="panel h-fit xl:sticky xl:top-20" aria-label="Image input">
             <PanelTitle icon={<Stethoscope className="size-4 text-primary" />}>Probe input</PanelTitle>
@@ -169,7 +229,7 @@ export function ScanWorkstation() {
               <UploadDropzone
                 file={file}
                 previewUrl={previewUrl}
-                onFile={selectFile}
+                onFile={(f) => selectFile(f)}
                 onReject={(m) => {
                   setError(m);
                   setStatus("error");
@@ -177,9 +237,57 @@ export function ScanWorkstation() {
                 disabled={status === "loading"}
               />
               <div className="space-y-2">
+                <p className="readout flex items-center gap-1.5 normal-case tracking-normal">
+                  <ImagePlus className="size-3.5" /> Or try a dataset image
+                </p>
+                <div className="grid grid-cols-1 gap-1.5" data-testid="demo-images">
+                  {DEMOS.map((d) => (
+                    <button
+                      key={d.file}
+                      type="button"
+                      onClick={() => loadDemo(d)}
+                      disabled={status === "loading"}
+                      className={cn(
+                        "flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors hover:border-primary/50 disabled:opacity-50",
+                        file?.name === d.file && "border-primary/60 bg-primary/[0.06]",
+                      )}
+                    >
+                      <span className={cn("font-medium", d.label === "Heart" ? "text-alarm" : d.label === "Head" ? "text-echo" : "text-warn")}>{d.label}</span>
+                      <span className="truncate text-muted-foreground">{d.note}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="readout normal-case tracking-normal">What is the image?</Label>
+                <div className="grid grid-cols-3 gap-1 rounded-lg border p-1" role="radiogroup" aria-label="Analysis" data-testid="analysis-choice">
+                  {(
+                    [
+                      ["auto", "Detect"],
+                      ["heart", "Heart"],
+                      ["head", "Head"],
+                    ] as [RequestedAnalysis, string][]
+                  ).map(([k, l]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      role="radio"
+                      aria-checked={analysis === k}
+                      onClick={() => setScan({ analysis: k })}
+                      className={cn("rounded-md py-1.5 text-xs transition-colors", analysis === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+                    >
+                      {l}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {analysis === "auto" ? "The plane classifier decides: heart, head or re-acquire." : `Forced: analysed as ${analysis}, whatever the classifier says.`}
+                </p>
+              </div>
+              <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="pixel-size" className="readout normal-case tracking-normal">
-                    Pixel spacing (mm / pixel)
+                    Pixel spacing (head images)
                   </Label>
                   {match && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] text-primary" title={match.source}>
@@ -190,7 +298,7 @@ export function ScanWorkstation() {
                 <Input
                   id="pixel-size"
                   inputMode="decimal"
-                  placeholder="e.g. 0.1386 (optional)"
+                  placeholder="mm / pixel, e.g. 0.1386"
                   value={pixelSize}
                   onChange={(ev) => setScan({ pixelSize: ev.target.value, match: null })}
                   aria-invalid={pxInvalid}
@@ -201,12 +309,12 @@ export function ScanWorkstation() {
                     ? `Enter a number between ${PX_MIN} and ${PX_MAX}.`
                     : match
                       ? `Matched ${match.source} from the HC18 dataset.`
-                      : "Needed to report HC in millimetres (scanner DICOM metadata)."}
+                      : "Needed for HC in mm. The heart ratio needs none."}
                 </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="ga-weeks" className="readout normal-case tracking-normal">
-                  Gestational age (optional)
+                  Gestational age (head images)
                 </Label>
                 <div className="flex items-center gap-2">
                   <Input id="ga-weeks" inputMode="numeric" placeholder="weeks" value={gaWeeks}
@@ -225,7 +333,7 @@ export function ScanWorkstation() {
               </div>
               <button
                 type="button"
-                onClick={() => analyze()}
+                onClick={() => run()}
                 disabled={!file || pxInvalid || gaInvalid || status === "loading"}
                 className="group relative flex h-11 w-full items-center justify-center gap-2 overflow-hidden rounded-lg bg-primary font-medium text-primary-foreground shadow-[0_0_24px_-6px_hsl(var(--primary))] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
               >
@@ -269,11 +377,11 @@ export function ScanWorkstation() {
                       key={k}
                       type="button"
                       onClick={() => setView(k)}
-                      disabled={!r || (k === "uncertainty" && !r.uncertainty_png_base64)}
+                      disabled={!a || (k === "overlay" && !overlay) || (k === "uncertainty" && !uncertaintyPng) || (k === "mask" && !r)}
                       aria-pressed={view === k}
                       className={cn(
                         "rounded-md px-2.5 py-1 text-xs transition-colors disabled:opacity-40",
-                        view === k && r ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
+                        view === k && a ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
                       )}
                     >
                       {l}
@@ -295,16 +403,21 @@ export function ScanWorkstation() {
                   <div className="absolute inset-0 overflow-hidden">
                     <div className="absolute inset-x-0 h-24 animate-[scan_1.6s_ease-in-out_infinite] bg-gradient-to-b from-transparent via-primary/25 to-transparent" />
                     <p className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 font-mono text-[11px] text-primary">
-                      plane check · segmentation · 8 TTA passes…
+                      routing · segmentation · 8 TTA passes…
                     </p>
                   </div>
                 )}
-                {/* HUD */}
                 {file && (
                   <div className="pointer-events-none absolute left-4 top-4 z-10 space-y-0.5 font-mono text-[10px] text-white/70">
                     <p className="text-white/90">{file.name}</p>
-                    {r && <p>{r.image_width} × {r.image_height} px</p>}
-                    {pxValue && <p>{pxValue.toFixed(4)} mm/px</p>}
+                    {a && <p>{(heart ?? r)?.image_width ?? "?"} × {(heart ?? r)?.image_height ?? "?"} px</p>}
+                    {r && pxValue && <p>{pxValue.toFixed(4)} mm/px</p>}
+                  </div>
+                )}
+                {heart && (
+                  <div className="pointer-events-none absolute bottom-4 left-4 z-10 rounded-md border border-white/10 bg-black/60 px-3 py-2 font-mono text-white backdrop-blur">
+                    <p className="text-[10px] text-white/50">CTR</p>
+                    <p className="text-lg text-alarm">{ctrLabel(heart)}</p>
                   </div>
                 )}
                 {r && (
@@ -316,9 +429,25 @@ export function ScanWorkstation() {
                     </p>
                   </div>
                 )}
-                {!file && <div className="absolute inset-x-0 bottom-6 text-center text-sm text-white/60">Drop an image in the probe input to begin.</div>}
+                {!file && <div className="absolute inset-x-0 bottom-6 text-center text-sm text-white/60">Drop any fetal ultrasound image, or pick a dataset image.</div>}
               </div>
             </div>
+
+            {heart && <HeartMetrics h={heart} />}
+
+            {a && a.routing.analysis_type === "rejected" && (
+              <div className="panel p-5 text-sm" data-testid="rejected">
+                <p className="font-display text-lg font-semibold text-warn">Please re-acquire</p>
+                <p className="mt-1 text-muted-foreground">{a.routing.message}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {(["heart", "head"] as const).map((k) => (
+                    <button key={k} type="button" onClick={() => run(k)} disabled={busy !== null} className="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs hover:border-primary/50">
+                      {busy === k && <Loader2 className="size-3 animate-spin" />} It is a {k} image: analyse anyway
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {r && (
               <div className="grid grid-cols-2 gap-3" data-testid="results">
@@ -392,66 +521,60 @@ export function ScanWorkstation() {
 
           {/* ---------------- findings ---------------- */}
           <aside className="space-y-4" aria-label="Findings">
-            {r ? (
+            {a ? (
               <>
-                <PlaneCheckCard check={r.plane_check} withheld={r.measurement_withheld} onOverride={() => analyze(true)} overriding={overriding} />
-                <div className="panel">
-                  <PanelTitle
-                    icon={r.quality.flags.length ? <AlertTriangle className="size-4 text-warn" /> : <CheckCircle2 className="size-4 text-ok" />}
-                  >
-                    {r.measurement_withheld ? "Segmentation preview (measurement withheld)" : r.head_detected ? "Fetal head segmented" : "No fetal head detected"}
-                  </PanelTitle>
-                  <div className="p-4 text-sm">
-                    {r.quality.flags.length ? (
-                      <>
-                        <p className="readout mb-2 text-warn">Quality checks</p>
-                        <ul className="space-y-2">
-                          {r.quality.flags.map((f) => (
-                            <li key={f} className="flex gap-2">
-                              <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warn" />
-                              <span>{f}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </>
-                    ) : (
-                      <p className="text-muted-foreground">
-                        <span className="font-medium text-foreground">Quality checks passed.</span> High confidence, clear
-                        boundary, head fully in view, elliptical shape.
-                      </p>
-                    )}
+                <RouteBadge routing={a.routing} onChoose={(k) => run(k)} busy={busy} />
+                {heart && <HeartFindings h={heart} />}
+                {r && (
+                  <>
+                    <PlaneCheckCard check={r.plane_check} withheld={r.measurement_withheld} onOverride={() => run("head")} overriding={busy === "head"} />
+                    <div className="panel">
+                      <PanelTitle icon={r.quality.flags.length ? <AlertTriangle className="size-4 text-warn" /> : <CheckCircle2 className="size-4 text-ok" />}>
+                        {r.measurement_withheld ? "Segmentation preview (measurement withheld)" : r.head_detected ? "Fetal head segmented" : "No fetal head detected"}
+                      </PanelTitle>
+                      <div className="p-4 text-sm">
+                        {r.quality.flags.length ? (
+                          <>
+                            <p className="readout mb-2 text-warn">Quality checks</p>
+                            <ul className="space-y-2">
+                              {r.quality.flags.map((f) => (
+                                <li key={f} className="flex gap-2">
+                                  <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warn" />
+                                  <span>{f}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </>
+                        ) : (
+                          <p className="text-muted-foreground">
+                            <span className="font-medium text-foreground">Quality checks passed.</span> High confidence, clear
+                            boundary, head fully in view, elliptical shape.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                )}
+                {(heart || r) && (
+                  <div className="panel p-4">
+                    <p className="readout mb-3">Export</p>
+                    <div className="grid grid-cols-3 gap-2">
+                      <button type="button" onClick={() => window.print()} className="flex flex-col items-center gap-1 rounded-lg border p-2 text-xs hover:border-primary/50">
+                        <Printer className="size-4" /> Print report
+                      </button>
+                      <button type="button" onClick={exportJson} className="flex flex-col items-center gap-1 rounded-lg border p-2 text-xs hover:border-primary/50">
+                        <FileJson className="size-4" /> JSON
+                      </button>
+                      <button type="button" onClick={() => overlay && download(dataUrl(overlay), `${stem}_overlay.png`)} className="flex flex-col items-center gap-1 rounded-lg border p-2 text-xs hover:border-primary/50">
+                        <Download className="size-4" /> Overlay
+                      </button>
+                    </div>
                   </div>
-                </div>
-                <div className="panel p-4">
-                  <p className="readout mb-3">Export</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    <button type="button" onClick={() => window.print()} className="flex flex-col items-center gap-1 rounded-lg border p-2 text-xs hover:border-primary/50">
-                      <Printer className="size-4" /> Print report
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const { mask_png_base64: _m, overlay_png_base64: _o, uncertainty_png_base64: _u, ...rest } = r;
-                        void _m;
-                        void _o;
-                        void _u;
-                        const url = URL.createObjectURL(new Blob([JSON.stringify({ file: file?.name, ...rest }, null, 2)], { type: "application/json" }));
-                        download(url, `${stem}_fetalai.json`);
-                        setTimeout(() => URL.revokeObjectURL(url), 1000);
-                      }}
-                      className="flex flex-col items-center gap-1 rounded-lg border p-2 text-xs hover:border-primary/50"
-                    >
-                      <FileJson className="size-4" /> JSON
-                    </button>
-                    <button type="button" onClick={() => download(dataUrl(r.overlay_png_base64), `${stem}_overlay.png`)} className="flex flex-col items-center gap-1 rounded-lg border p-2 text-xs hover:border-primary/50">
-                      <Download className="size-4" /> Overlay
-                    </button>
-                  </div>
-                </div>
+                )}
                 <Link href={ctg.result ? "/report" : "/ctg"} className="panel group flex items-center justify-between p-4 transition-colors hover:border-primary/50">
                   <span>
                     <span className="readout block">Next</span>
-                    <span className="font-display font-semibold">{ctg.result ? "Open the combined report" : "Add a CTG record"}</span>
+                    <span className="font-display font-semibold">{ctg.result ? "Open the Fetal health summary" : "Add the fetal heart rate (CTG)"}</span>
                     {summary && <span className="block text-xs text-muted-foreground">Current level: {summary.level}</span>}
                   </span>
                   <ArrowRight className="size-4 text-primary transition-transform group-hover:translate-x-1" />
@@ -462,10 +585,10 @@ export function ScanWorkstation() {
                 <p className="readout">Findings</p>
                 <ol className="mt-4 space-y-4 text-sm">
                   {[
-                    ["Plane gate", "Is it the trans-thalamic plane? If not, HC is withheld unless you override."],
-                    ["Segment + measure", "U-Net outline, ellipse fit, HC in mm."],
-                    ["Trust", "8 augmented passes give HC ± SD and an uncertainty map."],
-                    ["Centile", "With gestational age: INTERGROWTH-21st position."],
+                    ["What is this image?", "The plane classifier routes it: heart (thorax view), head (trans-thalamic) or re-acquire. You can always choose yourself."],
+                    ["Heart", "Heart and thorax segmented, ellipses fitted, cardiothoracic ratio ± SD."],
+                    ["Head", "Plane gate, HC in mm ± SD, INTERGROWTH-21st centile with gestational age."],
+                    ["Trust", "8 augmented passes give an uncertainty map and a re-scan flag."],
                   ].map(([t, d], i) => (
                     <li key={t} className="flex gap-3">
                       <span className="grid size-6 shrink-0 place-items-center rounded-full border font-mono text-[10px] text-primary">{i + 1}</span>
@@ -487,7 +610,9 @@ export function ScanWorkstation() {
         </div>
       </div>
 
-      {r && previewUrl && file && <PrintReport result={r} originalUrl={previewUrl} fileName={file.name} ctg={ctg.result} summary={summary} />}
+      {a && (heart || r) && previewUrl && file && (
+        <PrintReport analysis={a} originalUrl={previewUrl} fileName={file.name} ctg={ctg.result} summary={summary} />
+      )}
     </>
   );
 }
