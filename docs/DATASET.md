@@ -1,6 +1,6 @@
-# Dataset cards: HC18 and FETAL_PLANES_DB
+# Dataset cards: FOCUS (heart), HC18, FETAL_PLANES_DB and UCI CTG
 
-Owner: Pujari Varshitha (dataset and preprocessing), for both datasets.
+Owner: Pujari Varshitha (dataset and preprocessing), for all datasets.
 
 # Part 1: HC18 (head segmentation and HC)
 
@@ -153,3 +153,65 @@ gitignored); download: `https://archive.ics.uci.edu/static/public/193/cardiotoco
 The CTG records and the ultrasound images (HC18, FETAL_PLANES_DB) come from different hospitals, countries
 and patients. Nothing links a CTG record to an image; the screening summary is therefore rule-based and
 illustrative (see the model card).
+
+# Part 4: FOCUS (fetal heart: heart and thorax segmentation, cardiothoracic ratio)
+
+## Source
+
+S. Wu, H. Zhang, T. Ye, H. Xie, P. Zeng, Q. Sun, P. Wang, B. Huang, L. Du, G. Wu, "FOCUS: Four-chamber Ultrasound
+Image Dataset for Fetal Cardiac Biometric Measurement", Zenodo record 14597550 (doi:10.5281/zenodo.14597550,
+CC BY 4.0), version 1.0, 2025. File `FOCUS-dataset.zip` (61,152,682 bytes). Not committed (`data/raw/` is
+gitignored). Companion paper: H. Zhang, H. Xie, T. Ye, S. Wu, "You Can Detect It: Fetal Biometric Estimation Using
+Ellipse Detection", MICCAI 2025, LNCS, doi:10.1007/978-3-032-04927-8_65 (open access at papers.miccai.org,
+paper 5236). Toolkit: github.com/szuboy/FOCUS-dataset (MIT licence).
+
+## Contents (verified by `ml/focus.py` and `tests/test_focus.py`)
+
+* 300 grayscale PNG four-chamber images (959 × 661 px for 236 of them; others 1137 × 787, 961 × 663, 740 × 448,
+  640 × 392), official split `training/` 200, `validation/` 50, `testing/` 50.
+* Per image: `annfiles_ellipse/NNN.txt` with one line per structure, `x y a b theta class` (centre, semi-axes in
+  px, angle in degrees in OpenCV's convention, class `cardiac` or `thorax`); `annfiles_rectangle/` (rotated boxes,
+  DOTA format); `annfiles_mask/NNN-cardiac.png` and `NNN-thorax.png` (RGB, 0/255).
+* **Masks are exactly the filled ellipses** (Dice 1.000 for all 600 masks), one connected component each, none
+  empty, the heart always inside the thorax. The loader still asserts all three (lesson from the HC18 mask bug).
+* The 4th column `b` is the minor semi-axis in 563 of 600 ellipses, but the major one in 37 (35 thorax).
+* **Every image is a pixel-identical copy of a FETAL_PLANES_DB "Fetal thorax" image** (the README says it is
+  "sourced from public FETAL_PLANE database"), so the FETAL_PLANES_DB `Patient_num` is a real subject ID:
+  300 images, 215 patients (the paper says 217).
+* **4 images appear twice with two different annotations**; one of them is in both the official training and test
+  sets (`training/021` = `testing/008` = `Patient00779_Plane6_1_of_3`). The CTR differences between the two
+  annotations of the same image are 0.002, 0.012, 0.014 and 0.038 (a small, informal view of annotation
+  repeatability).
+
+## Measurement definition (cited)
+
+FOCUS defines the biometric as the cardiothoracic **diameter** ratio (CTR). The paper's evaluation section states
+"R = bC/bT, where bC represents the length of minor axis of the cardiac ellipse, bT represents that of the
+thoracic ellipse" (citing EllipseNet, Chen et al., MICCAI 2021). The official toolkit computes `b_cardiac /
+b_thoracic` straight from the 4th column. We implement the stated definition, the **minor-axis ratio**, so it is
+independent of how an ellipse is parameterised (needed for ellipses fitted to predictions), and keep the toolkit
+value as `ctr_official`; the two differ in 37 of 300 images (mean absolute difference over all 300: 0.005). We also report the
+**area ratio** CTAR (heart ellipse area / thorax ellipse area). No reference range for these ratios was found in
+an accessible primary source, so the prototype reports values only ("reference range not established").
+
+## Split (`python -m ml.focus` → `data/splits/focus_split.csv`, committed)
+
+Official split, then (1) keep one copy of each duplicated image (priority test > val > train, then lowest case id)
+and (2) drop any image whose patient also appears in a higher-priority split (none were left after step 1).
+Result: **train 196 / val 50 / test 50 images, 143 / 35 / 37 patients, no patient in two splits**; the official
+test set is unchanged, so test metrics are comparable with the published baselines. Dropped: `training/021`
+(same image as `testing/008`), `training/022`, `training/040`, `training/109` (duplicates inside training).
+Summary: `outputs/focus_split_summary.json`.
+
+## Overlap with the plane classifier (matters for routing, step 2 of brief 3)
+
+The plane classifier was trained on our patient-level split of FETAL_PLANES_DB, so some FOCUS images were
+**training images of the plane model**. The column `plane_model_split` records it: of the 50 FOCUS test images,
+37 were in the plane model's train split, 2 in val and 11 in test. Routing accuracy on FOCUS must therefore be
+measured only on images from the plane model's **test** split (123 of the 296 kept FOCUS images).
+
+## Different patients
+
+FOCUS patients are FETAL_PLANES_DB patients (Barcelona); HC18 (Nijmegen) and UCI CTG (Porto) are different
+patients again. No record links a heart image, a head image and a CTG.
+

@@ -1,0 +1,24 @@
+{
+  "rule": "thresholds = 90th percentile on the validation split; flag if either is exceeded",
+  "thresholds": {
+    "ctr_sd": 0.02684,
+    "disagreement_fraction": 0.278
+  },
+  "primary_ctr": "tta_mean",
+  "primary_rule": "lower validation MAE of single pass vs TTA mean",
+  "validation_mae": {
+    "single": 0.03279,
+    "tta_mean": 0.03229
+  },
+  "validation_n": 50,
+  "transforms": [
+    "identity",
+    "hflip",
+    "zoom_out_0.9",
+    "zoom_in_1.1",
+    "gamma_0.8",
+    "gamma_1.25",
+    "hflip_zoom_0.9",
+    "hflip_zoom_1.1"
+  ]
+}

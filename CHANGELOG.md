@@ -2,6 +2,17 @@
 
 All notable changes are listed here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] - brief 3 (heart-first fetal health screening)
+
+### Added
+- **Fetal heart dataset (FOCUS):** loader, cited CTR definitions (minor-axis diameter ratio, area ratio) and a
+  patient-disjoint split (196/50/50; every FOCUS image matched to its FETAL_PLANES_DB patient; one train/test
+  duplicate and three in-train duplicates removed). `data/splits/focus_split.csv`.
+- **Heart model:** two-channel U-Net (heart, thorax), 384 px. FOCUS test: Dice heart 0.920, thorax 0.948,
+  CTR MAE 0.038 (bias +0.027), P_CTR 91.1 % (published U-Net 90.2 %). TTA CTR ± SD with a validation-chosen
+  low-reliability flag (flagged MAE 0.068 vs 0.029). No reference range → no abnormal flag.
+- Tests H01–H20.
+
 ## [Unreleased] - brief 2 (differentiating features)
 
 ### Added

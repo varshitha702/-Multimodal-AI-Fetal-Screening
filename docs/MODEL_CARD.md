@@ -1,4 +1,96 @@
-# Model cards: HC18 U-Net, standard-plane gate and TTA uncertainty
+# Model cards: fetal heart (CTR), HC18 U-Net, standard-plane gate, TTA uncertainty and CTG
+
+# Model card: fetal heart (heart and thorax segmentation, cardiothoracic ratio)
+
+> **Academic research prototype, not a medical device.** Not clinically validated. Must not be used
+> for diagnosis, screening decisions or pregnancy care.
+
+## Overview
+
+| | |
+|---|---|
+| Task | Segment the fetal **heart** and **thorax** on a four-chamber ultrasound view, then measure the cardiothoracic ratio |
+| Architecture | Same U-Net as the head model (`ml/model.py`) with **2 output channels**, one sigmoid each (the heart lies inside the thorax); 7,762,498 parameters |
+| Input | Grayscale image resized to 384 × 384, intensities / 255 |
+| Measurement | Each mask (p ≥ 0.5, largest component) resized to the original image → `cv2.fitEllipse` → **CTR = heart minor axis / thorax minor axis** (cardiothoracic diameter ratio as defined by FOCUS) and **CTAR = ellipse-area ratio**. A ratio needs no pixel spacing. Definitions and sources: `ml/focus.py`, `docs/DATASET.md` Part 4 |
+| Reference range | **Not established in this prototype.** No accessible primary source gives a normal range for this exact (ellipse minor-axis) ratio, so the system reports the value and never labels it abnormal |
+| Checkpoint | `outputs/heart_unet_best.pth` (epoch 88), not committed; regenerate with `python -m ml.train_heart` |
+| Owners | Nachiketha K G (model), Pujari Varshitha (data) |
+
+## Data and training
+
+FOCUS (Zenodo 10.5281/zenodo.14597550, CC BY 4.0), patient-disjoint split from `data/splits/focus_split.csv`:
+train 196 / val 50 / test 50 images (the official test set, unchanged). Adam (lr 0.001),
+ReduceLROnPlateau, batch 8, AMP on an RTX 4050, BCE + per-channel soft Dice (so the small heart counts as much
+as the thorax), augmentation hflip, rotation +-15 deg, scale 0.9-1.1, brightness/contrast, early stopping (patience 25) on mean validation
+Dice. 113 epochs, 20.3 min; best validation Dice heart 0.9164, thorax
+0.9376 (`outputs/heart_training_summary.json`, curves `outputs/heart_training_curves.png`). Only one
+input size (384 px) and one seed were trained.
+
+Measurement-code check: fitting ellipses to the **reference** masks of the 50 test images reproduces the annotated
+CTR with a mean absolute error of 0.0013 (max 0.0034), so the errors below come from the segmentation, not the geometry.
+
+## Results on the held-out FOCUS test set (n = 50, `python -m ml.evaluate_heart`)
+
+All metrics at the original image resolution against the FOCUS reference annotations
+(`outputs/heart_test_metrics.json`, per image `outputs/heart_test_predictions.csv`).
+
+| Structure | Dice | IoU | Ellipse Dice (toolkit metric) | HD95 (px), mean / median |
+|---|---|---|---|---|
+| Heart | 0.920 ± 0.031 | 0.853 | 0.921 | 19.5 / 16.2 |
+| Thorax | 0.948 ± 0.040 | 0.903 | 0.954 | 40.6 / 23.0 |
+
+| Ratio | MAE (95 % CI) | Bias | Bland–Altman 95 % limits | Pearson r | Relative error |
+|---|---|---|---|---|---|
+| CTR (diameter) | 0.0378 (0.0259–0.0528) | +0.0274 | -0.082 to +0.137 | 0.536 | 8.9 % |
+| CTAR (area) | 0.0249 (0.0169–0.0355) | +0.0103 | -0.071 to +0.092 | 0.543 | 11.0 % |
+
+Reference CTR on the test set: mean 0.434. FOCUS paper metric P_CTR = 1 − |R_true − R_pred| / R_true:
+**91.1 %** (91.1 % against the official-toolkit CTR values).
+Inference 0.26 s per image on the GPU including file loading.
+
+**Comparison with the published baseline** (FOCUS README / Zhang et al. MICCAI 2025, U-Net, mean ± SD of 10 runs on the
+same test set): Dice heart 0.891, thorax 0.940; HD95 heart 25.6 px, thorax 32.7 px; P_CTR 90.2 %. Our single run is
+comparable or better on Dice and P_CTR; our thorax HD95 mean is worse because of two failures (median 23.0 px). Their
+setup (input size, ellipse-fit details) differs, and one seed is not a 10-run average, so treat this as "on par", not
+as a claim of superiority.
+
+Figures: `docs/figures/heart_examples.png` (best / median / worst CTR error), `docs/figures/heart_ctr_agreement.png`
+(scatter and Bland–Altman).
+
+**Error analysis.** The largest error, `testing/044` (CTR 0.766 vs 0.461), is a thorax under-segmentation (thorax
+Dice 0.707); `testing/010` has a stray thorax boundary (HD95 198 px). Without the two images with thorax Dice ≤ 0.90,
+CTR MAE is 0.032 and r = 0.638. The **bias of +0.027** on test is not seen on validation (+0.003), so we do not
+correct it; the narrow CTR range in the data (test SD ≈ 0.045) also limits the correlation. For scale: the four FOCUS
+images annotated twice differ by 0.002–0.038 in CTR.
+
+## Uncertainty (TTA, same 8 transforms as Feature B; `python -m ml.evaluate_heart_uncertainty`)
+
+Rules fixed before running, as for HC: thresholds = 90th percentile on validation (CTR SD > 0.0268 or
+heart disagreement > 0.278); primary CTR = the lower validation MAE of single pass
+(0.0328) and TTA mean (0.0323) → **TTA mean**.
+
+| Test (n = 50) | Value |
+|---|---|
+| CTR MAE single pass / TTA mean | 0.0378 / 0.0347 |
+| CTR SD median / P90 / max | 0.0099 / 0.0207 / 0.0602 |
+| Spearman ρ, CTR SD vs absolute error | 0.08 (95 % CI -0.24 to 0.38, p = 0.576) |
+| Flagged "low reliability" | 7 (14%); MAE flagged 0.0675 vs unflagged 0.0293 |
+| Largest 10 % of errors caught | 2/5 (incl. the worst case, `testing/044`) |
+
+Honest reading: the **flag** separates worse measurements (flagged MAE ≈ 2.3× unflagged) and catches the worst
+failure, but the **SD value is not a reliable per-image error estimate** (ρ not significantly different from 0 on 50
+images). The UI shows CTR ± SD with that caveat.
+
+## Limitations
+
+* 196 training images from one public source (two Barcelona hospitals, FETAL_PLANES_DB), one annotation team; no
+  external test set. Generalisation to other machines, operators or gestational ages is unknown.
+* Four-chamber images only: the model assumes the image *is* a four-chamber view (routing decides that, step 2).
+* No reference range → no "abnormal CTR" flag; the ratio is shown for information only.
+* CTR is a single static measurement; no cardiac-cycle phase (end-diastole) selection, no Doppler, no rhythm.
+* One seed and one input size; no ensemble.
+
 
 # Model card: FetalAI HC18 U-Net
 

@@ -29,3 +29,18 @@ split `data/splits/fetal_planes_split.csv`.
 UCI Cardiotocography (CTG branch, Feature C): download
 `https://archive.ics.uci.edu/static/public/193/cardiotocography.zip` and extract `CTG.xls` to
 `data/raw/CTG/CTG.xls`. `python -m ml.train_ctg` uses the committed split `data/splits/ctg_split.csv`.
+
+FOCUS (fetal heart, brief 3): Zenodo record 14597550 (doi:10.5281/zenodo.14597550), file `FOCUS-dataset.zip`
+(61,152,682 bytes). Extract it in `data/raw/FOCUS/`:
+
+```text
+data/raw/FOCUS/
+├── training/   validation/   testing/        # 200 / 50 / 50 cases
+│   ├── images/NNN.png
+│   ├── annfiles_ellipse/NNN.txt            # x y a b theta class (cardiac, thorax)
+│   ├── annfiles_rectangle/NNN.txt
+│   └── annfiles_mask/NNN-cardiac.png, NNN-thorax.png
+```
+
+`python -m ml.focus` rebuilds `data/splits/focus_split.csv` (it also needs FETAL_PLANES_DB to recover patient IDs).
+
