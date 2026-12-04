@@ -14,7 +14,8 @@ xgboost>=2.1,<3
 shap>=0.46
 xlrd>=2.0          # reads the UCI CTG.xls (training only)
 
-fastapi>=0.115,<0.165   # 0.165.1 + opentelemetry-api 1.46 fails on every request (get_logger TypeError), seen in CI 4 Dec 2026
+fastapi>=0.115,<0.165
+opentelemetry-api<1.46   # 1.46.0 (released 4 Dec 2026) breaks FastAPI's telemetry: every request fails with a get_logger TypeError in CI
 uvicorn[standard]>=0.30
 pydantic>=2.7
 pydantic-settings>=2.3
