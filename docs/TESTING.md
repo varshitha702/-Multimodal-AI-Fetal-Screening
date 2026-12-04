@@ -14,10 +14,11 @@ Raw logs: `docs/evidence/pytest_run.txt`, `docs/evidence/frontend_smoke_run.txt`
 | TTA uncertainty (Q01–Q09) | pytest | 14 (Q01 has 6 transforms) | 14 | 0 | 0 |
 | CTG branch (C01–C08) | pytest | 8 | 8 | 0 | 0 |
 | Screening summary rules (F01–F14) | pytest | 16 (F05, F07 ×2) | 16 | 0 | 0 |
+| Fetal heart: FOCUS split, CTR, segmentation, TTA (H01–H20) | pytest | 20 | 20 | 0 | 0 |
 | INTERGROWTH-21st verification (G01–G08) | pytest | 14 (incl. all 189 published table cells) | 14 | 0 | 0 |
 | Frontend smoke (S1–S3) | `node --test` against `next start` | 3 | 3 | 0 | 0 |
 | End-to-end UI (E01–E21) | Playwright + Chrome, live backend and GPU models | 21 | 21 | 0 | 0 |
-| **Total** | | **183** | **183** | **0** | **0** |
+| **Total** | | **203** | **203** | **0** | **0** |
 
 Feature A (standard-plane gate) added T26–T32, P01–P13 and the plane steps in E03, E04, E12 and E13;
 Feature B (TTA uncertainty) added T33–T38, Q01–Q09 and E13–E15. The Python suite is **117 passed** locally
@@ -26,6 +27,8 @@ request would make them slow); T33–T38 exercise the TTA path.
 Feature C (CTG + screening summary) added T39–T45, C01–C08, F01–F14 and E15–E18. The Python suite is
 **159 passed** locally (`docs/evidence/pytest_run.txt`). The CTG model is committed, so the CTG API and model
 tests also run in CI; only C07–C08 need the raw `CTG.xls` (skipped in CI like the other *data* tests).
+
+Brief 3 step 1 (fetal heart) added H01–H20. The Python suite is **179 passed** locally (4 Dec 2026). H08 needs the committed split only; H09 and H18 need the FOCUS images (skipped in CI like the other *data* tests).
 
 Static checks: `ruff check .` (Python) clean; `npm run lint`, `npm run typecheck`, `npm run build` clean.
 
@@ -217,6 +220,31 @@ intergrowth21.com `grow_fetal-zs_hc_table.pdf`).
 | F13 | Caveat states that the data come from different patients | Pass |
 | F14 | Unknown CTG class / plane status rejected | Pass |
 
+## Fetal heart test cases (`tests/test_focus.py`, `tests/test_heart.py`)
+
+| ID | Case | Result |
+|---|---|---|
+| H01 | Ellipse annotation parsing (`x y a b theta class`), `thoracic` alias, missing class / bad line rejected | Pass |
+| H02 | CTR uses the minor axes whatever the parameter order; zero-size thorax rejected | Pass |
+| H03 | CTAR equals the ellipse-area ratio | Pass |
+| H04 | P_CTR equals the FOCUS paper formula 1 − \|R_true − R_pred\| / R_true | Pass |
+| H05 | Pixel hash detects identical pixels only (shape and value changes detected) | Pass |
+| H06 | Split removes duplicates and cross-split patients, never drops official test images, deterministic | Pass |
+| H07 | Images without a patient match are their own group | Pass |
+| H08 | Committed split: 300 rows, 296 kept, all matched to FETAL_PLANES_DB, no duplicate image or patient across splits, 196/50/50 | Pass |
+| H09 | *data*: committed split equals regeneration from the annotation files; CTR of `training/001` = 68.6 / 175.6 | Pass |
+| H10 | Two-channel U-Net output shape; head model (1 channel) unchanged | Pass |
+| H11 | `measure()` recovers CTR and CTAR from ideal ellipse masks | Pass |
+| H12 | Low-resolution map is rescaled to the non-square original before fitting | Pass |
+| H13 | No heart found → no ratio (never a made-up value) | Pass |
+| H14 | Mask loader rejects an empty mask and a heart outside the thorax | Pass |
+| H15 | Dice, HD95 and toolkit ellipse rasterisation | Pass |
+| H16 | Agreement statistics (MAE, bias, limits of agreement) | Pass |
+| H17 | Segmenter runs from a checkpoint; wrong input shape rejected | Pass |
+| H18 | *data*: dataset masks non-empty after resizing and augmentation; heart smaller than thorax | Pass |
+| H19 | Heart TTA runs all 8 passes and returns per-structure SD maps | Pass |
+| H20 | Reliability reasons use the validation thresholds; no calibration → no flag | Pass |
+
 ## Frontend smoke test (`frontend/tests/smoke.test.mjs`)
 
 | ID | Case | Result |
@@ -264,6 +292,7 @@ The Phase-1 E01–E12 (before the plane gate) also passed against the **Docker C
 Held-out test metrics (Dice 0.973, HC MAE 2.18 mm; plane gate accuracy 94.0 %, TT acceptance 95.7 %) are
 documented in [`MODEL_CARD.md`](MODEL_CARD.md), together with the TTA uncertainty evaluation (Spearman ρ 0.27
 between HC SD and HC error on the test split).
+Fetal heart (FOCUS test, n = 50): Dice heart 0.920, thorax 0.948, CTR MAE 0.038, P_CTR 91.1 %; see the heart section of the model card.
 
 ## Known issues
 
