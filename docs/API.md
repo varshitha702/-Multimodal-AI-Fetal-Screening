@@ -1,4 +1,4 @@
-# FetalAI REST API (v1)
+# CarmentaAI REST API (v1)
 
 Base URL (local): `http://localhost:8000`. Interactive docs: `/docs` (Swagger UI), `/redoc`, schema at `/openapi.json`.
 
@@ -278,7 +278,7 @@ All errors share one format:
 | Status | `code` | When |
 |---|---|---|
 | 400 | `invalid_image` | Empty, truncated or corrupted file (`PIL.Image.verify`), undecodable, smaller than 64 px, larger than 20 MP |
-| 413 | `file_too_large` | Upload larger than `FETALAI_MAX_UPLOAD_MB` (default 10). Read in 1 MB chunks and rejected as soon as the limit is passed |
+| 413 | `file_too_large` | Upload larger than `CARMENTAAI_MAX_UPLOAD_MB` (default 10). Read in 1 MB chunks and rejected as soon as the limit is passed |
 | 415 | `unsupported_media_type` | Declared type is not `image/png` / `image/jpeg`, or the decoded format is not PNG/JPEG (e.g. a GIF renamed `.png`) |
 | 422 | `validation_error` | Missing `file`, `pixel_size_mm` not a number in (0, 1], `gestational_age_weeks` not in [14, 40], or `override_plane_check` / `uncertainty` not a boolean. `details` lists the field and reason |
 | 503 | `model_not_loaded` | Checkpoint missing or failed to load at startup (`/ctg/predict`: CTG model missing) |
@@ -289,13 +289,13 @@ Environment variables (or `.env`, see `.env.example`):
 
 | Variable | Default |
 |---|---|
-| `FETALAI_CHECKPOINT_PATH` | `outputs/hc18_unet_best.pth` |
-| `FETALAI_PLANE_CHECKPOINT_PATH` | `outputs/plane_classifier_best.pth` (optional; gate `unavailable` without it) |
-| `FETALAI_CTG_MODEL_PATH` | `outputs/ctg_xgb.json` (committed; CTG endpoints return 503 without it) |
-| `FETALAI_DEVICE` | automatic (`cuda` if available) |
-| `FETALAI_MAX_UPLOAD_MB` | `10` |
-| `FETALAI_CORS_ORIGINS` | `["http://localhost:3000","http://127.0.0.1:3000"]` |
-| `FETALAI_LOG_LEVEL` | `INFO` |
+| `CARMENTAAI_CHECKPOINT_PATH` | `outputs/hc18_unet_best.pth` |
+| `CARMENTAAI_PLANE_CHECKPOINT_PATH` | `outputs/plane_classifier_best.pth` (optional; gate `unavailable` without it) |
+| `CARMENTAAI_CTG_MODEL_PATH` | `outputs/ctg_xgb.json` (committed; CTG endpoints return 503 without it) |
+| `CARMENTAAI_DEVICE` | automatic (`cuda` if available) |
+| `CARMENTAAI_MAX_UPLOAD_MB` | `10` |
+| `CARMENTAAI_CORS_ORIGINS` | `["http://localhost:3000","http://127.0.0.1:3000"]` |
+| `CARMENTAAI_LOG_LEVEL` | `INFO` |
 
 Logs are JSON lines (one per request with `request_id`, method, path, status, ms; one per prediction).
 Clients may send `X-Request-ID`; it is echoed in the response.

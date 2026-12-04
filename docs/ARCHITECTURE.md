@@ -1,6 +1,6 @@
 # Architecture
 
-FetalAI (Fetal Heart & Health Screening) first identifies what a 2-D fetal ultrasound image shows. A heart view
+CarmentaAI (Fetal Heart & Health Screening) first identifies what a 2-D fetal ultrasound image shows. A heart view
 (thorax / four-chamber) goes to the **heart pipeline**: heart and thorax are segmented by a two-channel U-Net
 trained on FOCUS and the cardiothoracic ratio (CTR) is measured. A trans-thalamic head view goes to the **head
 pipeline** (standard-plane gate, HC18 U-Net, head circumference, INTERGROWTH-21st centile). Anything else is sent
@@ -163,7 +163,7 @@ flowchart TD
 flowchart LR
     R([Researcher / student])
     T([Team developer])
-    subgraph FetalAI
+    subgraph CarmentaAI
       UC1((Upload any ultrasound image))
       UC2((See what the image shows<br/>heart, head or re-acquire))
       UC3((Override the detected route))
@@ -340,7 +340,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    U[User] -- "ultrasound image, optional analysis choice, pixel spacing, GA, CTG features" --> P0(("P0 FetalAI system"))
+    U[User] -- "ultrasound image, optional analysis choice, pixel spacing, GA, CTG features" --> P0(("P0 CarmentaAI system"))
     P0 -- "route, heart CTR +- SD, head HC +- SD and centile, uncertainty maps, CTG class, SHAP, Fetal health summary, report" --> U
     FO[(FOCUS)] -- "four-chamber images, heart and thorax ellipses" --> P0
     DS[(HC18)] -- "head images, outlines, reference HC" --> P0

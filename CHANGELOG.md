@@ -2,6 +2,14 @@
 
 All notable changes are listed here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] - rename to CarmentaAI
+
+### Changed
+- Project renamed **FetalAI → CarmentaAI** (Carmenta: Roman goddess of childbirth and prophecy) in the web app,
+  API title, dashboard, docs, figures and scripts. Environment prefix `FETALAI_` → `CARMENTAAI_`, logger names
+  `fetalai.*` → `carmentaai.*`, launcher `start_fetalai.bat` → `start_carmentaai.bat`, demo bundle
+  `CarmentaAI-demo.zip`, package name `carmentaai`. Earlier changelog entries keep the old name.
+
 ## [Unreleased] - brief 3 (heart-first fetal health screening)
 
 ### Added

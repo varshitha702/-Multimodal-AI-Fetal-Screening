@@ -20,5 +20,5 @@ separation between model serving and UI, a documented API, proper input validati
 ## Consequences
 
 * The model is served by one tested component (23 API tests), and any client can use it.
-* CORS must list the frontend origin (`FETALAI_CORS_ORIGINS`).
+* CORS must list the frontend origin (`CARMENTAAI_CORS_ORIGINS`).
 * Two runtimes (Python and Node) to install; Docker Compose is the planned way to simplify this.
