@@ -20,7 +20,7 @@ foreach ($f in (git ls-files)) {
 }
 
 Write-Host "Copying trained models"
-foreach ($m in @("outputs\hc18_unet_best.pth", "outputs\plane_classifier_best.pth")) {
+foreach ($m in @("outputs\hc18_unet_best.pth", "outputs\plane_classifier_best.pth", "outputs\heart_unet_best.pth")) {
     if (-not (Test-Path $m)) { throw "Missing $m" }
     Copy-Item $m (Join-Path $Stage $m)
 }

@@ -7,6 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     FETALAI_CHECKPOINT_PATH=/models/hc18_unet_best.pth \
     FETALAI_PLANE_CHECKPOINT_PATH=/models/plane_classifier_best.pth \
+    FETALAI_HEART_CHECKPOINT_PATH=/models/heart_unet_best.pth \
     FETALAI_DEVICE=cpu
 
 WORKDIR /app
@@ -24,6 +25,7 @@ COPY outputs/test_metrics.json outputs/test_metrics.json
 COPY outputs/plane_metrics.json outputs/plane_metrics.json
 COPY outputs/uncertainty_calibration.json outputs/uncertainty_metrics.json outputs/
 COPY outputs/ctg_xgb.json outputs/ctg_model_meta.json outputs/ctg_metrics.json outputs/ctg_examples.json outputs/
+COPY outputs/heart_test_metrics.json outputs/heart_uncertainty_calibration.json outputs/heart_uncertainty_metrics.json outputs/routing_calibration.json outputs/
 
 RUN useradd --create-home --uid 10001 app
 USER app
