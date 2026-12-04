@@ -223,7 +223,8 @@ def main() -> int:
         expect(summary).to_have_attribute("data-level", "Routine", timeout=15000)
         expect(summary).to_contain_text("Fetal heart rate (no CTG submitted)")
         expect(summary).to_contain_text("Heart ultrasound (no four-chamber image analysed)")
-        checks.append("summary from a head image alone: Routine; heart rate and heart ultrasound listed as not assessed")
+        checks.append("summary from a head image alone: Routine; heart rate and heart ultrasound listed as "
+                      "not assessed")
         nav(gpage, "Heart rate")
         ctg = gpage.get_by_test_id("ctg-panel")
         ctg.get_by_role("button", name="Normal", exact=True).click()
