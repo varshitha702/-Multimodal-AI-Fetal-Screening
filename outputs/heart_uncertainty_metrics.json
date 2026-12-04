@@ -1,0 +1,44 @@
+{
+  "split": "held-out FOCUS test (patient-disjoint)",
+  "n": 50,
+  "n_passes": 8,
+  "primary_ctr": "tta_mean",
+  "ctr_mae": {
+    "single": 0.0378,
+    "tta_mean": 0.03466
+  },
+  "ctr_sd": {
+    "median": 0.00988,
+    "p90": 0.02074,
+    "max": 0.06019
+  },
+  "spearman": {
+    "ctr_sd_vs_abs_error": {
+      "rho": 0.081,
+      "p_value": 0.576,
+      "ci95": [
+        -0.243,
+        0.379
+      ],
+      "n": 50
+    },
+    "disagreement_vs_abs_error": {
+      "rho": 0.12,
+      "p_value": 0.405,
+      "ci95": [
+        -0.156,
+        0.379
+      ],
+      "n": 50
+    }
+  },
+  "flag": {
+    "n_flagged": 7,
+    "fraction_flagged": 0.14,
+    "mae_flagged": 0.06754,
+    "mae_unflagged": 0.02931,
+    "largest_10pct_errors_caught": "2/5"
+  },
+  "seconds_total": 41.4,
+  "device": "cuda"
+}

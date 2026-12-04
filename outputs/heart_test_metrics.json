@@ -1,0 +1,93 @@
+{
+  "split": "test",
+  "images": 50,
+  "ctr_measured": 50,
+  "checkpoint": "heart_unet_best.pth",
+  "checkpoint_epoch": 88,
+  "image_size": 384,
+  "device": "cuda",
+  "seconds_per_image": 0.264,
+  "structures": {
+    "cardiac": {
+      "dice": {
+        "mean": 0.9196,
+        "sd": 0.0306,
+        "median": 0.925
+      },
+      "iou": {
+        "mean": 0.8526,
+        "sd": 0.051,
+        "median": 0.8605
+      },
+      "ellipse_dice": {
+        "mean": 0.9214,
+        "sd": 0.0351,
+        "median": 0.9276
+      },
+      "hd95": {
+        "mean": 19.4838,
+        "sd": 11.3831,
+        "median": 16.1901
+      }
+    },
+    "thorax": {
+      "dice": {
+        "mean": 0.9477,
+        "sd": 0.0396,
+        "median": 0.9568
+      },
+      "iou": {
+        "mean": 0.9029,
+        "sd": 0.0617,
+        "median": 0.9172
+      },
+      "ellipse_dice": {
+        "mean": 0.9536,
+        "sd": 0.0398,
+        "median": 0.9628
+      },
+      "hd95": {
+        "mean": 40.5801,
+        "sd": 51.5003,
+        "median": 23.0315
+      }
+    }
+  },
+  "ctr": {
+    "mae": 0.0378,
+    "mae_ci95": [
+      0.0259,
+      0.0528
+    ],
+    "bias": 0.0274,
+    "sd_diff": 0.0558,
+    "loa_low": -0.082,
+    "loa_high": 0.1369,
+    "pearson_r": 0.5358,
+    "mape_percent": 8.89,
+    "p_ctr_percent": 91.11,
+    "p_ctr_vs_official_toolkit_percent": 91.1,
+    "ref_mean": 0.4339
+  },
+  "ctar": {
+    "mae": 0.0249,
+    "mae_ci95": [
+      0.0169,
+      0.0355
+    ],
+    "bias": 0.0103,
+    "sd_diff": 0.0414,
+    "loa_low": -0.0709,
+    "loa_high": 0.0916,
+    "pearson_r": 0.543,
+    "mape_percent": 11.03
+  },
+  "published_baseline_focus_unet": {
+    "source": "FOCUS README / Zhang et al. MICCAI 2025 Table 1 (U-Net, mean +- SD of 10 runs, same test set)",
+    "dice_cardiac": 0.8912,
+    "dice_thorax": 0.9396,
+    "hd95_cardiac_px": 25.63,
+    "hd95_thorax_px": 32.74,
+    "p_ctr_percent": 90.23
+  }
+}
