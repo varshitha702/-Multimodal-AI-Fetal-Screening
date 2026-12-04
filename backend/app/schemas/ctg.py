@@ -18,7 +18,8 @@ CTGFeatures = create_model(
        for f in FEATURES},
 )
 
-DIFFERENT_PATIENTS = ("The CTG model (UCI Cardiotocography) and the ultrasound models (HC18, FETAL_PLANES_DB) were "
+DIFFERENT_PATIENTS = ("The CTG model (UCI Cardiotocography) and the ultrasound models (FOCUS heart, HC18 and "
+                      "FETAL_PLANES_DB head) were "
                       "trained on different patients.")
 
 

@@ -85,7 +85,7 @@ function SectionBoard() {
           icon: Activity,
           label: "Fetal heart rate (CTG)",
           value: ctg.result ? ctg.result.predicted_class.toUpperCase() : "—",
-          sub: ctg.result ? `p ${(ctg.result.probabilities[ctg.result.predicted_class] * 100).toFixed(1)}%` : "no CTG yet",
+          sub: ctg.result ? `${ctg.sample ? `1 recording (${ctg.sample.name}) · ` : "1 recording · "}p ${(ctg.result.probabilities[ctg.result.predicted_class] * 100).toFixed(1)}%` : "no CTG yet",
           tone: ctg.result ? (ctg.result.predicted_class === "Normal" ? "ok" : ctg.result.predicted_class === "Suspect" ? "warn" : "alarm") : "",
           href: "/ctg",
         },
