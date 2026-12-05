@@ -12,7 +12,7 @@ python -m uvicorn backend.app.main:app --port 8000 --no-access-log
 ```
 
 * Swagger UI: <http://localhost:8000/docs> · ReDoc: <http://localhost:8000/redoc>
-* Settings: environment variables with the `FETALAI_` prefix or a `.env` file (see `.env.example`).
+* Settings: environment variables with the `CARMENTAAI_` prefix or a `.env` file (see `.env.example`).
 
 ## Layout
 
@@ -23,7 +23,7 @@ backend/app/
 │   ├── deps.py             # dependencies: settings, model service, require_model (503)
 │   └── v1/routes.py        # GET /health, GET /model-info, POST /predict
 ├── core/
-│   ├── config.py           # Settings (pydantic-settings, env prefix FETALAI_)
+│   ├── config.py           # Settings (pydantic-settings, env prefix CARMENTAAI_)
 │   ├── errors.py           # APIError subclasses -> 400/413/415/503, 422 handler, one error format
 │   └── logging.py          # JSON-lines structured logging
 ├── schemas/prediction.py   # Pydantic v2 response models (also the OpenAPI schema)

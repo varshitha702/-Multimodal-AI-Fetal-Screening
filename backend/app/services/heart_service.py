@@ -21,7 +21,7 @@ from ml.heart import (
 )
 from ml.uncertainty import uncertainty_overlay
 
-log = logging.getLogger("fetalai.heart")
+log = logging.getLogger("carmentaai.heart")
 HEART_METRICS_PATH = REPO_ROOT / "outputs" / "heart_test_metrics.json"
 HEART_UNCERTAINTY_METRICS_PATH = REPO_ROOT / "outputs" / "heart_uncertainty_metrics.json"
 HEART_CALIBRATION_PATH = REPO_ROOT / "outputs" / "heart_uncertainty_calibration.json"

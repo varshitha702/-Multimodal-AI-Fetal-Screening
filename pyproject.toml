@@ -1,7 +1,7 @@
 [project]
-name = "fetalai"
+name = "carmentaai"
 version = "0.1.0"
-description = "FetalAI: HC18 fetal-head segmentation and head-circumference measurement (academic prototype, not a medical device)"
+description = "CarmentaAI: HC18 fetal-head segmentation and head-circumference measurement (academic prototype, not a medical device)"
 requires-python = ">=3.11"
 
 [tool.pytest.ini_options]

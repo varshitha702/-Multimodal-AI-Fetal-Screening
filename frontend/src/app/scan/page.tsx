@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/console";
 import { ScanWorkstation } from "@/components/scan/workstation";
 
-export const metadata: Metadata = { title: "Ultrasound | FetalAI" };
+export const metadata: Metadata = { title: "Ultrasound | CarmentaAI" };
 
 export default function ScanPage() {
   return (

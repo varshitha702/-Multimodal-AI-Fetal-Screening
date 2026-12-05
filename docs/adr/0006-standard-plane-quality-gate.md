@@ -7,7 +7,7 @@
 
 HC is clinically defined on the trans-thalamic (TT) plane. The HC18 U-Net measures whatever it is given: a
 femur or abdomen image still produces an "HC". Commercial machines already automate head biometry, so a check
-of *whether the image is the right plane* is the part of FetalAI that differs from them, and it is the core of
+of *whether the image is the right plane* is the part of CarmentaAI that differs from them, and it is the core of
 the project's patent disclosure.
 
 ## Decision

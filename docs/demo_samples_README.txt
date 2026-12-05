@@ -1,7 +1,7 @@
-FetalAI demo samples (real dataset images; each gives a different result)
+CarmentaAI demo samples (real dataset images; each gives a different result)
 =========================================================================
 
-Start the app with start_fetalai.bat, open "Ultrasound", drop an image (or use "Or try a dataset image"), press
+Start the app with start_carmentaai.bat, open "Ultrasound", drop an image (or use "Or try a dataset image"), press
 "Analyse image". The system first decides what the image shows: HEART, HEAD or RE-ACQUIRE.
 For HC18 images the pixel spacing fills in automatically (matched by file content).
 

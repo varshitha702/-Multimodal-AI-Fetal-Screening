@@ -87,7 +87,7 @@ def architecture() -> None:
     arrow(ax, 8.6, 3.4, 8.85, 3.4)
     arrow(ax, 7.1, 0.45, 8.85, 1.3)
     arrow(ax, 7.1, 1.45, 8.85, 1.8)
-    ax.text(5.25, 5.45, "FetalAI: heart-first fetal health screening (research prototype, not a medical device)",
+    ax.text(5.25, 5.45, "CarmentaAI: heart-first fetal health screening (research prototype, not a medical device)",
             ha="center", fontsize=10, fontweight="bold")
     ax.text(5.25, -0.3, "FastAPI backend (/analyze, /heart/predict, /predict, /ctg/predict, /health-summary) · "
             "Next.js web client", ha="center", fontsize=7.5, color=C["grey"])

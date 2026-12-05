@@ -1,4 +1,4 @@
-# HANDOFF: FetalAI, Fetal Heart & Health Screening (brief 3, heart first)
+# HANDOFF: CarmentaAI, Fetal Heart & Health Screening (brief 3, heart first)
 
 State on **4 Dec 2026**, after the guide's change request ("first identify what the image shows, lead with the
 heart and overall fetal health, keep the head as one part"). For rewriting the report, the slides, the IEEE paper
@@ -6,12 +6,16 @@ and the patent. Every number below was produced by code in this repository; the 
 Paper-ready figures: [`paper_figures/`](paper_figures/); all result tables with sources:
 [`paper_tables.md`](paper_tables.md).
 
+Name: **CarmentaAI** (renamed from FetalAI on 4 Dec 2026), after Carmenta, the Roman goddess of childbirth and
+prophecy: the system looks at the baby's heart and health before birth. Code identifiers follow it (environment
+prefix `CARMENTAAI_`, logger names `carmentaai.*`, launcher `start_carmentaai.bat`).
+
 > Academic research prototype, **not a medical device**. This sentence must stay in the report, slides, paper and
 > UI. The repository must stay **private** (patent pending).
 
 ## 1. One-paragraph summary
 
-FetalAI is a heart-first fetal health screening prototype:
+CarmentaAI is a heart-first fetal health screening prototype:
 - **Routing ("what is this image?"):** a calibrated EfficientNet-B0 plane classifier decides whether an ultrasound
   image is a **heart** view (thorax / four-chamber), a **head** view (trans-thalamic) or neither (**re-acquire**).
 - **Heart:** a two-channel U-Net trained on **FOCUS** segments the fetal heart and thorax; ellipses are fitted and
@@ -33,7 +37,7 @@ did not show); there is **no reference range** for the CTR, so it is never label
 cardiac-view labels, so another thorax view can reach the heart pipeline; the head gate accepts only 60 % of HC18
 images; the four datasets come from **different patients**, so the summary is illustrative.
 
-## 2. What makes FetalAI different (with evidence)
+## 2. What makes CarmentaAI different (with evidence)
 
 1. **It identifies the image before it measures anything.** Heart, head or re-acquire, decided by a calibrated
    classifier with thresholds fixed on validation, with an explicit user override. *Evidence:* 96.8 % of unseen
@@ -255,7 +259,7 @@ better uncertainty, external validation, deployment.
 
 ## 11. How to demo (7 minutes)
 
-0. `start_fetalai.bat` (or backend `scripts\run_backend.bat` + `cd frontend && npm run build && npm run start`).
+0. `start_carmentaai.bat` (or backend `scripts\run_backend.bat` + `cd frontend && npm run build && npm run start`).
    API docs: <http://localhost:8000/docs>.
 1. **Overview**: the hero replays the real heart result of FOCUS test 008; scroll the pipeline (route → heart →
    head → trust → fuse).
