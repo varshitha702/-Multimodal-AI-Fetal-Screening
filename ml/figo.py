@@ -100,8 +100,10 @@ class AnalysisConfig:
     uc_smooth_s: float = 10.0            # moving average of the UC signal
     uc_tone_window_s: float = 600.0      # resting tone = rolling 20th percentile over this window
     uc_tone_quantile: float = 0.2
-    uc_onset_units: float = 5.0          # contraction boundaries: UC above tone by this much
-    uc_min_peak_units: float = 10.0      # a contraction must rise at least this much above tone
+    uc_min_peak_units: float = 10.0      # a contraction peak must have at least this prominence (UC units)
+    uc_width_rel_height: float = 0.85    # contraction duration measured at 85 % of the prominence (near the base)
+    event_smooth_s: float = 5.0          # moving median before timing events
+    event_return_bpm: float = 5.0        # an event ends when the FHR is back within this distance of the baseline
     association_after_s: float = 60.0    # a deceleration belongs to a contraction it overlaps (contraction +60 s)
     min_contractions_for_repetitive: int = 3
 
@@ -155,20 +157,37 @@ def _bandwidth_per_segment(x: np.ndarray, fs: float, seg_s: float, usable: np.nd
     return out
 
 
-def _excursion_runs(d: np.ndarray, sign: int) -> list[tuple[int, int]]:
+def _excursion_runs(d: np.ndarray, sign: int, margin: float = 0.0) -> list[tuple[int, int]]:
     """Runs where the excursion from baseline has the given sign (finite samples only)."""
-    m = np.isfinite(d) & (sign * d > 0)
+    m = np.isfinite(d) & (sign * d > margin)
     return _runs(m)
 
 
+def _smooth(x: np.ndarray, fs: float, seconds: float) -> np.ndarray:
+    """Centred moving median that ignores NaNs and keeps NaN where the input is NaN."""
+    k = int(round(seconds * fs))
+    if k <= 1:
+        return x
+    import pandas as pd
+
+    sm = pd.Series(x).rolling(k, center=True, min_periods=1).median().to_numpy()
+    sm[~np.isfinite(x)] = np.nan
+    return sm
+
+
 def detect_events(x: np.ndarray, base: np.ndarray, fs: float, ga_weeks: float | None = None,
-                  low_amplitude_late: bool = False) -> tuple[list[Event], list[Event]]:
+                  low_amplitude_late: bool = False,
+                  cfg: AnalysisConfig | None = None) -> tuple[list[Event], list[Event]]:
     """Accelerations and decelerations relative to a per-sample baseline.
 
-    [impl] An event spans the samples between two crossings of the baseline (FIGO measures amplitude "above/below
-    the baseline" and duration of the increase/decrease); its amplitude is the largest excursion inside it.
+    [impl] Events are timed on the FHR smoothed with a centred `event_smooth_s` moving median (removes beat-to-beat
+    jitter; FIGO assesses the shape of the change, not single beats). An event spans the samples where the smoothed
+    FHR is more than `event_return_bpm` away from the baseline (it ends when the FHR is back within that distance,
+    so consecutive decelerations that do not quite reach the baseline are not merged into one long event); its
+    amplitude is the largest smoothed excursion inside it.
     """
-    d = x - base
+    cfg = cfg or DEFAULT_CONFIG
+    d = _smooth(x, fs, cfg.event_smooth_s) - base
     gap = ~np.isfinite(x)
     acc_amp, acc_dur = ACCEL_AMPLITUDE_BPM, ACCEL_MIN_DURATION_S
     if ga_weeks is not None and ga_weeks < PRETERM_ACCEL_GA_WEEKS:
@@ -178,7 +197,7 @@ def detect_events(x: np.ndarray, base: np.ndarray, fs: float, ga_weeks: float | 
         return bool((a > 0 and gap[a - 1]) or (b < x.size and gap[b]))
 
     accs: list[Event] = []
-    for a, b in _excursion_runs(d, +1):
+    for a, b in _excursion_runs(d, +1, cfg.event_return_bpm):
         dur = (b - a) / fs
         p = a + int(np.nanargmax(d[a:b]))
         amp = d[p]
@@ -186,7 +205,7 @@ def detect_events(x: np.ndarray, base: np.ndarray, fs: float, ga_weeks: float | 
             accs.append(Event("acceleration", a / fs, b / fs, p / fs, float(amp), touches_gap=touches(a, b)))
 
     decs: list[Event] = []
-    for a, b in _excursion_runs(d, -1):
+    for a, b in _excursion_runs(d, -1, cfg.event_return_bpm):
         dur = (b - a) / fs
         p = a + int(np.nanargmin(d[a:b]))
         amp = -d[p]
@@ -237,7 +256,7 @@ def estimate_baseline(x: np.ndarray, fs: float, cfg: AnalysisConfig = DEFAULT_CO
         ctx = x[max(0, m - c + 1) * seg:min(n_min, m + c + 1) * seg]
         b = float(np.median(ctx[np.isfinite(ctx)]))
         for _ in range(cfg.baseline_iterations):
-            accs, decs = detect_events(w, np.full(w.size, b), fs, ga_weeks)
+            accs, decs = detect_events(w, np.full(w.size, b), fs, ga_weeks, cfg=cfg)
             keep = fw & ~_event_mask(w.size, fs, accs + decs)
             bw = _bandwidth_per_segment(w, fs, VARIABILITY_SEGMENT_S, keep, cfg.min_valid_fraction)
             ok = np.isfinite(bw)
@@ -261,8 +280,9 @@ def detect_contractions(uc: np.ndarray, fs: float, cfg: AnalysisConfig = DEFAULT
     """Contractions in a uterine activity signal (0 / NaN = missing).
 
     FIGO 4.1.8: bell-shaped rises "with 45-120 seconds in total duration". [impl] 10-s moving average, resting tone
-    = rolling 20th percentile over 10 min; a contraction is a run above tone + 5 units whose peak is >= 10 units
-    above tone and whose duration is 45-120 s (FIGO). FIGO notes that with a tocodynamometer "only the frequency
+    = rolling 20th percentile over 10 min; a contraction is a peak of the excursion above tone with prominence
+    >= 10 units whose width near the base (85 % of the prominence) is 45-120 s (FIGO), so neighbouring contractions
+    separate at the trough between them. FIGO notes that with a tocodynamometer "only the frequency
     of contractions can be reliably evaluated", which is all this is used for.
     """
     u = np.asarray(uc, dtype=float).copy()
@@ -286,11 +306,15 @@ def detect_contractions(uc: np.ndarray, fs: float, cfg: AnalysisConfig = DEFAULT
             tone_g[i] = np.quantile(seg, cfg.uc_tone_quantile)
     tone = np.repeat(tone_g, step)[:s.size]
     e = s - tone
+    from scipy.signal import find_peaks
+
+    filled = np.where(np.isfinite(e), e, 0.0)
+    peaks, props = find_peaks(filled, prominence=cfg.uc_min_peak_units, rel_height=cfg.uc_width_rel_height,
+                              width=(CONTRACTION_DURATION_S[0] * fs, CONTRACTION_DURATION_S[1] * fs))
     out = []
-    for a, b in _runs(np.isfinite(e) & (e > cfg.uc_onset_units)):
-        dur = (b - a) / fs
-        if CONTRACTION_DURATION_S[0] <= dur <= CONTRACTION_DURATION_S[1] and np.nanmax(e[a:b]) >= cfg.uc_min_peak_units:
-            out.append((a / fs, b / fs))
+    for lo, hi in zip(props["left_ips"], props["right_ips"], strict=True):
+        if np.isfinite(e[int(lo):int(np.ceil(hi)) + 1]).mean() >= 0.8:   # contraction must be mostly recorded
+            out.append((float(lo) / fs, float(hi) / fs))
     return out
 
 
@@ -323,7 +347,7 @@ def analyse(trace: CleanTrace, uc: np.ndarray | None = None, ga_weeks: float | N
     base = np.repeat(base_filled, seg)
     base = np.concatenate([base, np.full(x.size - base.size, base_filled[-1])])
 
-    accs, decs = detect_events(x, base, fs, ga_weeks)
+    accs, decs = detect_events(x, base, fs, ga_weeks, cfg=cfg)
 
     # variability: 1-min bandwidths in baseline segments (no events, no interpolated samples), averaged over 10 min
     interp = trace.interpolated if trace.interpolated is not None else np.zeros(x.size, dtype=bool)
@@ -353,7 +377,7 @@ def analyse(trace: CleanTrace, uc: np.ndarray | None = None, ga_weeks: float | N
 
     # FIGO: with no accelerations and reduced variability, late decelerations include 10-15 bpm amplitude
     if not accs and reduced_var:
-        _, decs = detect_events(x, base, fs, ga_weeks, low_amplitude_late=True)
+        _, decs = detect_events(x, base, fs, ga_weeks, low_amplitude_late=True, cfg=cfg)
 
     tachy = _longest_run_min(np.isfinite(base_min) & (base_min > NORMAL_BASELINE_BPM[1]))
     brady = _longest_run_min(np.isfinite(base_min) & (base_min < NORMAL_BASELINE_BPM[0]))

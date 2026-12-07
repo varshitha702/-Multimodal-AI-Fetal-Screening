@@ -299,3 +299,13 @@ def test_a28_cited_constants():
     assert figo.CONTRACTION_DURATION_S == (45, 120) and figo.REPETITIVE_FRACTION == 0.5
     assert (figo.REPETITIVE_WINDOW_MIN, figo.REPETITIVE_WINDOW_REDUCED_VAR_MIN, figo.TACHYSYSTOLE_PER_10MIN) == \
         (30, 20, 5)
+
+
+def test_a29_consecutive_decelerations_not_merged():
+    # two 30-bpm decelerations whose FHR comes back to ~3 bpm below baseline (not crossing it) between them
+    x = trace(minutes=30)
+    bump(x, 900, 8, 30, 8, -30)
+    x[int(946 * FS):int(966 * FS)] -= 3
+    bump(x, 966, 8, 30, 8, -30)
+    r = run(x)
+    assert len(r.decelerations) == 2 and not any(e.prolonged for e in r.decelerations)
