@@ -44,3 +44,31 @@ data/raw/FOCUS/
 
 `python -m ml.focus` rebuilds `data/splits/focus_split.csv` (it also needs FETAL_PLANES_DB to recover patient IDs).
 
+
+## Brief-4 datasets (see `docs/DATASET.md`, Parts 5-10)
+
+The PhysioNet sets are open access (ODC-By 1.0). `scripts/download_physionet.py` downloads a project and checks
+every file against PhysioNet's `SHA256SUMS.txt` (re-running skips verified files):
+
+```text
+python scripts/download_physionet.py ctu-uhb-ctgdb 1.0.0 data/raw/ctu-uhb     # 1,107 files, 39.8 MB   (M1)
+python scripts/download_physionet.py adfecgdb      1.0.0 data/raw/adfecgdb    #    12 files, 14.6 MB   (M2)
+python scripts/download_physionet.py sufhsdb       1.0.1 data/raw/sufhsdb     #   427 files, ~790 MB   (M2)
+python scripts/download_physionet.py simfpcgdb     1.0.0 data/raw/fpcg-sim    #    75 files, 33.7 MB   (M2)
+python scripts/download_physionet.py ninfea        1.0.0 data/raw/ninfea      #   246 files, ~2 GB     (optional)
+```
+
+```text
+data/raw/ctu-uhb/        RECORDS, NNNN.hea + NNNN.dat (FHR + UC at 4 Hz; outcomes in the .hea comments)
+data/raw/adfecgdb/       rNN.edf (1 kHz, direct + 4 abdominal ECG), rNN.edf.qrs (verified fetal R-peaks)
+data/raw/sufhsdb/        fN.wav/.hea (fetal PCG), mN.wav/.hea (maternal), FetalPCGSpreadsheet.xlsx (CTG 10-s FHR)
+data/raw/fpcg-sim/       fetalPCG_simulatedSNR-*.dat/.hea (1 kHz, no FHR reference)
+data/raw/ninfea/         see the PhysioNet page (bin, wfdb_format_ecg_and_respiration/, pwd_images/)
+data/raw/maternal-risk/  Maternal Health Risk Data Set.csv
+```
+
+UCI Maternal Health Risk (CC BY 4.0): download
+`https://archive.ics.uci.edu/static/public/863/maternal+health+risk.zip` and extract the CSV into
+`data/raw/maternal-risk/` (md5 `7fc69b1991ca593482f0fa6d4db2ef8b`).
+
+Inspect: `python -m ml.ctu_uhb`, `python -m ml.heartbeat_data`, `python -m ml.maternal_risk`.

@@ -1,4 +1,7 @@
-# Dataset cards: FOCUS (heart), HC18, FETAL_PLANES_DB and UCI CTG
+# Dataset cards: FOCUS (heart), HC18, FETAL_PLANES_DB, UCI CTG and the Brief-4 datasets
+
+Brief-4 datasets (Parts 5-10): CTU-UHB intrapartum CTG (M1); adfecgdb, SUFHSDB, simulated fetal PCG and NInFEA
+(M2 heartbeat); UCI Maternal Health Risk (M4). A usability summary closes Part 10.
 
 Owner: Pujari Varshitha (dataset and preprocessing), for all datasets.
 
@@ -215,3 +218,199 @@ measured only on images from the plane model's **test** split (123 of the 296 ke
 FOCUS patients are FETAL_PLANES_DB patients (Barcelona); HC18 (Nijmegen) and UCI CTG (Porto) are different
 patients again. No record links a heart image, a head image and a CTG.
 
+# Part 5: CTU-UHB Intrapartum Cardiotocography Database (M1: FHR analysis and acidaemia model)
+
+## Source
+
+V. Chudáček, J. Spilka, M. Burša, P. Janků, L. Hruban, M. Huptych, L. Lhotská, "Open access intrapartum CTG
+database", *BMC Pregnancy and Childbirth* 14:16, 2014, doi:10.1186/1471-2393-14-16 (open access, PMC3898997).
+PhysioNet `ctu-uhb-ctgdb` version 1.0.0, doi:10.13026/C22013, **Open Data Commons Attribution License v1.0**
+(open access, no credentialing). Also cite PhysioNet as PhysioNet asks. Downloaded with
+`python scripts/download_physionet.py ctu-uhb-ctgdb 1.0.0 data/raw/ctu-uhb`: 1,107 files, 39.8 MB, every file
+verified against PhysioNet's `SHA256SUMS.txt`.
+
+## Contents (verified by `python -m ml.ctu_uhb`)
+
+* **552 recordings** (`NNNN.dat` + `.hea`), 1001-1506 and 2001-2046 (the 2xxx records are the caesarean sections).
+  Two signals at **4 Hz**: FHR (bpm) and UC. Length 60.0-90.1 min (median 71.7 min).
+* Header comments hold the outcomes (pH, BDecf, pCO2, BE, Apgar1, Apgar5), neonatal descriptors (gestational
+  weeks 37-43, weight, sex), maternal risk factors, delivery descriptors and signal information
+  (`Rec. type`, `Pos. II.st.` = sample index where the second stage starts, `Sig2Birth`).
+* **Inclusion criteria (paper):** singleton, > 36 weeks, no known developmental defects, second stage ≤ 30 min,
+  recording ending ≤ 90 min before delivery, umbilical artery pH available, **≤ 50 % missing signal in the
+  first stage**. 46 caesarean sections, of which 16 were included because pH ≤ 7.05.
+* **Recording device** (`Rec. type`): 1 = ultrasound Doppler **413**, 2 = direct scalp electrode **102**,
+  12 = ultrasound then scalp electrode **35**, -1 = not recorded **2** (paper: US 412, DECG 102, US-DECG 35,
+  N/A 3).
+
+## Signal quality
+
+* **Signal loss is encoded as FHR = 0.** 19.1 % of all 9,825,177 FHR samples are exactly 0; none are NaN. The paper
+  does not state the encoding; it is read from the data. Per-record loss (whole recording, including the second
+  stage): median 18.3 %, IQR 8.9-27.0 %, max 53.5 %; **5 records exceed 50 %** (allowed, because the paper's
+  50 % limit applies to the first stage only).
+* Artefacts remain in the non-zero values: **1,719 samples between 0 and 50 bpm** (minimum 30 bpm) and
+  **76 above 240 bpm** (maximum 293 bpm). The paper reports noisy data of 12-23 % per window, worst in the
+  second stage. Artefact rejection is part of M1, not of the loader.
+
+## Outcomes and the acidaemia threshold
+
+| Definition | Records | Source |
+|---|---|---|
+| pH missing | 0 | (inclusion criterion) |
+| **pH ≤ 7.05 ("pathological")** | **44 (8.0 %)** | Chudáček 2014: "pH ≤7.05 [16] is used as a threshold by most studies"; [16] = Amer-Wåhlin & Maršál, *Semin Fetal Neonatal Med* 16:29-35, 2011 |
+| pH < 7.05 | 40 | |
+| pH < 7.10 | 56 | Chudáček 2014, refs [67, 68] |
+| pH < 7.15 / ≤ 7.15 | - / 113 | Chudáček 2014, refs [69, 70] |
+| pH < 7.20 | 177 | Chudáček 2014, ref [71] |
+| BDecf ≥ 12 mmol/L | 18 (11 missing BDecf) | all 18 also have pH < 7.05 |
+| Apgar 5 min < 7 | 19 | the paper's Table 2 prints "AS5 < 7: 50"; we count 19 from the headers (14 × 6, 1 × 5, 4 × 4) and cannot reproduce 50 |
+
+pH range 6.85-7.47 (median 7.25, IQR 7.17-7.30). **M1b uses pH ≤ 7.05 as the positive class (44 of 552)**,
+the threshold the dataset paper names as the most common one. 44 positives is small: the confidence intervals
+on AUC, sensitivity and specificity will be wide and must be reported.
+
+## Intended use and limits
+
+Intrapartum (labour, ≥ 37 weeks) traces from one hospital (UHB Brno, 2010-2012). The FIGO analysis and the
+acidaemia model are therefore validated **for labour CTG only**; antenatal CTG earlier in pregnancy is
+out of the dataset's range and the UI must say so. The expert FIGO annotations are not part of v1.0.0, so
+the FIGO classifier cannot be scored against clinicians on this database; it is tested against synthetic
+traces with known answers instead.
+
+# Part 6: Abdominal and Direct Fetal ECG Database (adfecgdb; M2 reference accuracy)
+
+## Source
+
+J. Jezewski, A. Matonia, T. Kupka, D. Roj, R. Czabanski, "Determination of the fetal heart rate from abdominal
+signals: evaluation of beat-to-beat accuracy in relation to the direct fetal electrocardiogram",
+*Biomed Tech (Berl)* 57(5):383-394, 2012, doi:10.1515/bmt-2011-0130. PhysioNet `adfecgdb` 1.0.0,
+doi:10.13026/C2RP4B, ODC-By 1.0. 12 files, 14.6 MB, checksums verified.
+
+## Contents (verified by `python -m ml.heartbeat_data --only adfecgdb`)
+
+| Record | Length | Channels | Annotated fetal R-peaks | Median FHR | Intervals outside 50-240 bpm |
+|---|---|---|---|---|---|
+| r01 | 300 s | Direct_1 + Abdomen_1-4 | 644 | 127.7 | 0 |
+| r04 | 300 s | same | 632 | 125.5 | 0 |
+| r07 | 300 s | same | 627 | 126.1 | 0 |
+| r08 | 300 s | same | 651 | 129.3 | 0 |
+| r10 | 300 s | same | 637 | 131.6 | 4 |
+
+* 1 kHz EDF files read with `wfdb.io.convert.read_edf`; annotations `rNN.edf.qrs` ("verified beat
+  annotations", all type N). **3,191 annotated beats** in total, 5 women, 38-41 weeks (labour).
+* r10 has 4 beat-to-beat intervals giving < 50 or > 240 bpm (min 12, max 1,463 bpm): a missed or doubled
+  annotation; scoring must use windowed rates (not single intervals) or exclude those intervals.
+
+## Intended use
+
+**The only dataset with beat-level fetal reference**, so it gives M2's honest accuracy number: estimate FHR from
+the abdominal channels and compare with the annotated R-peaks (bpm MAE, % within ± 5 bpm, Bland-Altman).
+Five records means the method has to be signal processing with no training, or a leave-one-record-out design.
+
+# Part 7: Shiraz University Fetal Heart Sounds Database (SUFHSDB; M2 phonocardiogram)
+
+## Source
+
+M. Samieinasab, R. Sameni, "Fetal phonocardiogram extraction using single channel blind source separation",
+23rd Iranian Conference on Electrical Engineering, 2015, doi:10.1109/IranianCEE.2015.7146186. PhysioNet `sufhsdb`
+1.0.1, doi:10.13026/42eg-8e59, ODC-By 1.0. 427 files, 827.6 MB, checksums verified (one file, `f75.wav`, failed
+its checksum on the first pass and was re-downloaded).
+
+## Contents (verified by `python -m ml.heartbeat_data --only sufhsdb`)
+
+* **120 fetal recordings** (`fN.wav`, plus `-1` / `-2` suffixes for twins and repeats) and **92 maternal**
+  recordings (`mN.wav`), JABES electronic stethoscope, WAV at **8 kHz or 16 kHz** (the page says 16 kHz and a few
+  at 44.1 kHz; the files show 8 and 16 kHz). Length 28.6-133.2 s, median 90.4 s. Gestational age 26-41 weeks.
+* Spreadsheet `FetalPCGSpreadsheet.xlsx`, one row per subject: gravidity, BMI, gestational weeks, sex, age, clinical
+  history and **"CTG Heart-rate (BPM). Each number corresponds to the average fetal heart-rate over 10 seconds of
+  the signal, whenever available. Brackets denote unreported values"** (e.g. `[]-142-130-135-136`).
+* Subject IDs map to records as `F93NNN` → `fNNN`; twin rows (`17-1: right twin`) → `f17-1` (`ml.heartbeat_data.
+  sufhsdb_record_name`, tested). The 4 twin "parent" rows (F93017, F93023, F93031, F93050) have no record of their
+  own; their twins' recordings are listed separately.
+* **104 fetal recordings have a CTG reference: 654 reported 10-s windows**, 118-183 bpm (2-9 windows per record).
+  For every record, windows × 10 s ≤ recording length + 10 s, consistent with windows counted from the start of
+  the recording. **That alignment is our reading, not documented**; M2 must check it (e.g. agreement of the
+  first vs last window) before trusting window-level errors.
+
+## Intended use
+
+Real fetal heart sounds recorded with an electronic stethoscope: the closest public data to a "home or clinic
+heartbeat recording". The CTG averages give a **window-level** reference (10-s mean FHR), not a beat-level one.
+
+# Part 8: Simulated Fetal Phonocardiograms (simfpcgdb)
+
+## Source
+
+M. Cesarelli, M. Ruffo, M. Romano, P. Bifulco, "Simulation of foetal phonocardiographic recordings for testing of
+FHR extraction algorithms", *Comput Methods Programs Biomed* 107(3):513-523, 2012. PhysioNet `simfpcgdb` 1.0.0,
+doi:10.13026/C2GW25, ODC-By 1.0. 75 files, 33.7 MB, checksums verified.
+
+## Contents (verified by `python -m ml.heartbeat_data --only simfpcg`)
+
+* 37 records, 1 kHz, 478 s each, SNR from -26.7 to -4.4 dB (encoded in the file name).
+* **No FHR reference in the files**: the headers carry no comments and there is no annotation file. The page
+  refers to the paper for the simulation details.
+
+## Intended use
+
+**Not usable for an accuracy number.** At most a robustness check (does the estimator give a stable,
+physiological rate as SNR drops?), clearly labelled as such.
+
+# Part 9: NInFEA (non-invasive multimodal foetal ECG-Doppler dataset)
+
+## Source
+
+E. Sulas, M. Urru, R. Tumbarello, L. Raffo, R. Sameni, D. Pani, "A non-invasive multimodal foetal ECG-Doppler
+dataset for antenatal cardiology research", *Scientific Data* 8:30, 2021, doi:10.1038/s41597-021-00811-3.
+PhysioNet `ninfea` 1.0.0, doi:10.13026/393a-ky74, ODC-By 1.0. 246 files, 2,094.6 MB, checksums verified.
+
+## Contents (WFDB headers read with `wfdb.rdheader`; women and weeks from the PhysioNet page)
+
+* **60 records** in `wfdb_format_ecg_and_respiration/` at **2,048 Hz**, 34 channels (24 unipolar abdominal,
+  3 bipolar thoracic = maternal ECG, 4 DC, maternal respiration, sawtooth, sync), 7.5-119.8 s (mean 30.5 s);
+  60 pulsed-wave Doppler images in `pwd_images/`; MATLAB code for the Doppler envelope in `code/`.
+* From the page: 39 women at **21-27 weeks**, healthy fetuses only. The headers carry no gestational age per record.
+* **No numeric FHR or beat annotation.** A reference would have to be extracted from the Doppler images.
+
+## Intended use
+
+Optional. The only dataset in the mid-pregnancy range, but without a ready reference it is not used for M2's
+accuracy number in this project (Phase-2: Doppler-envelope reference).
+
+# Part 10: UCI Maternal Health Risk (M4)
+
+## Source
+
+M. Ahmed, M. A. Kashem, "Maternal Health Risk", UCI Machine Learning Repository dataset 863, 2020,
+doi:10.24432/C5DP5D, **CC BY 4.0**. File `Maternal Health Risk Data Set.csv` (30,290 bytes,
+md5 7fc69b1991ca593482f0fa6d4db2ef8b) from `https://archive.ics.uci.edu/static/public/863/maternal+health+risk.zip`.
+Collected from hospitals and clinics in rural Bangladesh (UCI description).
+
+## Contents (verified by `python -m ml.maternal_risk`)
+
+* 1,014 rows, 6 features (Age, SystolicBP, DiastolicBP, BS mmol/L, BodyTemp °F, HeartRate bpm) → RiskLevel.
+  No missing values. Labels: low 406 / mid 336 / high 272.
+* **Only 452 rows are unique: 562 rows (55 %) are exact copies of another row** (866 rows sit in a duplicate
+  group). Counted on unique rows the balance changes to low 234 / mid 106 / high 112. A random row split would
+  put copies of the same row in train and test and inflate every metric.
+* **35 feature vectors appear with two different labels** (416 unique feature vectors among 452 unique rows), so
+  no model can be 100 % correct on them.
+* Implausible values: HeartRate 7 bpm in 2 rows; Age 10-70 (54 rows under 15). Kept as published, reported.
+
+## Intended use
+
+M4 maternal context only (not a diagnosis). Split by unique feature vector (all copies and conflicting labels of
+one vector in the same split), and report metrics on the de-duplicated test set.
+
+## Brief-4 usability summary
+
+| Module | Dataset | Usable? | Reference / label | Main limitation |
+|---|---|---|---|---|
+| M1 FHR analysis | CTU-UHB | Yes | umbilical pH (all 552) | intrapartum only; no expert FIGO labels |
+| M1 acidaemia model | CTU-UHB | Yes | pH ≤ 7.05: 44 / 552 | few positives |
+| M2 heartbeat (ECG) | adfecgdb | Yes, accuracy number | 3,191 verified R-peaks | 5 records |
+| M2 heartbeat (sound) | SUFHSDB | Yes, window-level (alignment to be checked) | 10-s CTG averages | window-level reference |
+| M2 robustness | simfpcgdb | No accuracy number | none | simulated, no FHR in files |
+| M2 (optional) | NInFEA | Not used | Doppler images only | no numeric reference |
+| M4 maternal risk | UCI 863 | Yes, with de-duplication | low / mid / high | 55 % duplicate rows, 35 label conflicts |
