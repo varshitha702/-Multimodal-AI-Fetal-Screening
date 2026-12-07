@@ -13,6 +13,7 @@ scipy>=1.11
 xgboost>=2.1,<3
 shap>=0.46
 xlrd>=2.0          # reads the UCI CTG.xls (training only)
+wfdb>=4.1,<7       # PhysioNet WFDB/EDF reader (CTU-UHB, adfecgdb; Brief 4); rdrecord is deprecated in 6.x
 
 fastapi>=0.115,<0.165
 opentelemetry-api<1.46   # 1.46.0 (released 4 Dec 2026) breaks FastAPI's telemetry: every request fails with a get_logger TypeError in CI
