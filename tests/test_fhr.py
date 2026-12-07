@@ -309,3 +309,11 @@ def test_a29_consecutive_decelerations_not_merged():
     bump(x, 966, 8, 30, 8, -30)
     r = run(x)
     assert len(r.decelerations) == 2 and not any(e.prolonged for e in r.decelerations)
+
+
+def test_a30_pathological_reasons_include_suspicious_findings():
+    cat, reasons = classify(baseline_ok=False, tachycardia=True, baseline_below_100=False, reduced_var=False,
+                            increased_var=False, repetitive_any=True, repetitive_late_or_prolonged=True,
+                            prolonged_over_5min=False, decelerations_present=True)
+    assert cat == "pathological"
+    assert any("tachycardia" in r for r in reasons) and any("late or prolonged" in r for r in reasons)

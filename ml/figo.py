@@ -465,17 +465,17 @@ def classify(*, baseline_ok: bool, baseline_below_100: bool, reduced_var: bool, 
         path.append("repetitive late or prolonged decelerations (FIGO Table 1)")
     if prolonged_over_5min:
         path.append("prolonged deceleration lasting more than 5 min (FIGO Table 1)")
-    if path:
-        return "pathological", path
-
     sus: list[str] = []
     if not baseline_ok:
         if tachycardia:
             sus.append("tachycardia: baseline > 160 bpm for more than 10 min (FIGO 4.1.1)")
-        if bradycardia:
+        if bradycardia and not baseline_below_100:
             sus.append("bradycardia: baseline < 110 bpm for more than 10 min (FIGO 4.1.1)")
-    if repetitive_any:
+    if repetitive_any and not repetitive_late_or_prolonged:
         sus.append("repetitive decelerations (FIGO Table 1)")
+    # the category is decided by the worst feature, but every abnormal finding is reported so the doctor sees all
+    if path:
+        return "pathological", path + sus
     if sus:
         return "suspicious", sus
     if decelerations_present and repetitive_any is None:
