@@ -1,4 +1,63 @@
-# Model cards: fetal heart (CTR), HC18 U-Net, standard-plane gate, TTA uncertainty and CTG
+# Model cards: FHR analysis (FIGO 2015), fetal heart (CTR), HC18 U-Net, standard-plane gate, TTA uncertainty and CTG
+
+# Model card: fetal heart rate analysis from a raw CTG trace (FIGO 2015; Brief 4, M1a)
+
+Owner: Nachiketha K G. Code: `ml/fhr.py`, `ml/figo.py`, `ml/ctu_features.py`. Decision record: ADR-0013.
+**Academic research prototype, not a medical device.** Not a FIGO-certified or clinically validated CTG analyser.
+
+## What it does
+
+Input: a raw FHR trace (bpm, CTU-UHB at 4 Hz; WFDB or CSV) and, optionally, the uterine activity (UC) channel.
+Output: % signal loss / artefact / usable signal, the FIGO baseline (per minute, from 10-min windows),
+variability (1-min bandwidth), accelerations, decelerations (variable-type, late-type, prolonged), contractions,
+the FIGO 2015 category (normal / suspicious / pathological, Table 1) with **every** abnormal finding as a reason,
+and a list of what was **not assessed**. It is rule-based (no training).
+
+## Thresholds (all from FIGO 2015, Ayres-de-Campos et al., Int J Gynaecol Obstet 131:13-24)
+
+Quoted with section and page in `ml/figo.py`, pinned by test A28 and exercised on synthetic traces in A14-A30:
+baseline 110-160 bpm; tachy-/bradycardia > 160 / < 110 bpm for > 10 min; < 100 bpm pathological; variability
+5-25 bpm, reduced < 5 bpm > 50 min (or > 3 min in a deceleration), increased > 25 bpm > 30 min; acceleration
+> 15 bpm, > 15 s, < 10 min, onset to peak < 30 s (10 bpm / 10 s before 32 weeks); deceleration > 15 bpm > 15 s,
+gradual > 30 s, prolonged > 3 min, pathological > 5 min; contractions 45-120 s; repetitive > 50 % of contractions;
+repetitive late / prolonged during 30 min (20 with reduced variability). Engineering parameters (artefact limits,
+smoothing, contraction peak detection) are listed in ADR-0013 and are **not** clinical thresholds.
+
+## Results on CTU-UHB (`python -m ml.ctu_features`, `outputs/ctu_features_summary.json`)
+
+First stage of labour (samples before `Pos. II.st.`), 506 records, median length 60 min:
+
+| Quantity | Median (IQR) or count |
+|---|---|
+| Signal loss | 13.4 % (4.5-23.3) |
+| Usable signal after artefact handling | 89.0 % (78.9-97.1) |
+| Baseline | 138.9 bpm (131.2-148.0) |
+| Variability (bandwidth) | 19.5 bpm (15.8-24.1) |
+| Accelerations / decelerations per record | 4 (1-6) / 12 (7-17) |
+| Contractions per 10 min | 2.0 (1.3-2.5) |
+| FIGO category | normal 151, suspicious 204, pathological 143, not assessable 8 |
+| pH ≤ 7.05 within category | normal 5/151 (3.3 %), suspicious 14/204 (6.9 %), pathological 11/143 (7.7 %), n.a. 1/8 |
+
+Whole recordings (552, including the second stage): normal 111, suspicious 221, pathological 205, not
+assessable 15. For comparison, the clinician classification of the 552 recordings reported in Chudáček 2014
+(Table 1, from Chudáček 2011) is normal 139 / suspicious 306 / pathological 107; that was the only reference used
+when the engineering parameters were set (pH was not looked at; ADR-0013).
+
+## Validation and its limits
+
+* **Validated on synthetic traces with known answers** (tests A01-A30: baseline, each threshold on both sides,
+  event shapes, merged events, contractions, Table-1 rules, missing data).
+* **Not validated against clinicians:** CTU-UHB v1.0.0 has no expert FIGO annotations. The category split above
+  is a plausibility check only.
+* The acidaemia rate rises only weakly from normal to pathological (3.3 % → 7.7 %), in line with the known low
+  specificity of intrapartum CTG; the outcome model (M1b) is evaluated separately.
+* Intrapartum only: FIGO 2015 is a labour guideline and CTU-UHB is labour data at 37-43 weeks.
+* Not assessed: sinusoidal pattern; early decelerations (gradual early decelerations are labelled late-type, which
+  can over-call); repetitiveness without a usable UC signal (category then "not assessable" if decelerations exist).
+* Contraction detection from a tocodynamometer is approximate and undercounts on noisy UC (median 2.0 / 10 min).
+* Variability is the 1-min bandwidth of the 4 Hz signal; residual noise makes it higher than a visual reading
+  (median 19.5 bpm), so reduced variability may be under-called.
+
 
 # Model card: fetal heart (heart and thorax segmentation, cardiothoracic ratio)
 

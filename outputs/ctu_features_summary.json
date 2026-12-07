@@ -1,0 +1,186 @@
+{
+  "full": {
+    "records": 552,
+    "figo_category_counts": {
+      "suspicious": 221,
+      "pathological": 205,
+      "normal": 111,
+      "not_assessable": 15
+    },
+    "category_vs_ph_le_7_05": {
+      "normal": {
+        "n": 111,
+        "acidaemic": 3
+      },
+      "not_assessable": {
+        "n": 15,
+        "acidaemic": 6
+      },
+      "pathological": {
+        "n": 205,
+        "acidaemic": 19
+      },
+      "suspicious": {
+        "n": 221,
+        "acidaemic": 16
+      }
+    },
+    "duration_min_quartiles": [
+      60.0,
+      70.0,
+      71.7,
+      80.0,
+      90.1
+    ],
+    "baseline_bpm_quartiles": [
+      102.8,
+      131.67,
+      139.15,
+      148.6,
+      183.6
+    ],
+    "variability_bpm_quartiles": [
+      5.9,
+      16.3,
+      20.3,
+      24.5,
+      53.6
+    ],
+    "accelerations_quartiles": [
+      0.0,
+      2.0,
+      5.0,
+      9.0,
+      26.0
+    ],
+    "decelerations_quartiles": [
+      0.0,
+      11.0,
+      17.0,
+      22.0,
+      44.0
+    ],
+    "decel_prolonged_quartiles": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      4.0
+    ],
+    "contractions_per_10min_quartiles": [
+      0.0,
+      1.14,
+      1.71,
+      2.31,
+      4.15
+    ],
+    "signal_loss_pct_quartiles": [
+      0.0,
+      8.9,
+      18.35,
+      27.02,
+      53.5
+    ],
+    "usable_pct_quartiles": [
+      47.8,
+      75.4,
+      84.35,
+      93.0,
+      100.0
+    ],
+    "uc_usable_records": 531,
+    "tachysystole_records": 2
+  },
+  "stage1": {
+    "records": 506,
+    "figo_category_counts": {
+      "suspicious": 204,
+      "normal": 151,
+      "pathological": 143,
+      "not_assessable": 8
+    },
+    "category_vs_ph_le_7_05": {
+      "normal": {
+        "n": 151,
+        "acidaemic": 5
+      },
+      "not_assessable": {
+        "n": 8,
+        "acidaemic": 1
+      },
+      "pathological": {
+        "n": 143,
+        "acidaemic": 11
+      },
+      "suspicious": {
+        "n": 204,
+        "acidaemic": 14
+      }
+    },
+    "duration_min_quartiles": [
+      60.0,
+      60.0,
+      60.0,
+      60.0,
+      80.3
+    ],
+    "baseline_bpm_quartiles": [
+      102.7,
+      131.22,
+      138.85,
+      147.97,
+      183.7
+    ],
+    "variability_bpm_quartiles": [
+      5.9,
+      15.8,
+      19.5,
+      24.1,
+      48.2
+    ],
+    "accelerations_quartiles": [
+      0.0,
+      1.0,
+      4.0,
+      6.0,
+      20.0
+    ],
+    "decelerations_quartiles": [
+      0.0,
+      7.0,
+      12.0,
+      17.0,
+      30.0
+    ],
+    "decel_prolonged_quartiles": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      4.0
+    ],
+    "contractions_per_10min_quartiles": [
+      0.0,
+      1.33,
+      2.0,
+      2.5,
+      4.33
+    ],
+    "signal_loss_pct_quartiles": [
+      0.0,
+      4.53,
+      13.4,
+      23.27,
+      47.8
+    ],
+    "usable_pct_quartiles": [
+      53.2,
+      78.93,
+      88.95,
+      97.1,
+      100.0
+    ],
+    "uc_usable_records": 497,
+    "tachysystole_records": 1
+  }
+}
