@@ -170,7 +170,7 @@ def _smooth(x: np.ndarray, fs: float, seconds: float) -> np.ndarray:
         return x
     import pandas as pd
 
-    sm = pd.Series(x).rolling(k, center=True, min_periods=1).median().to_numpy()
+    sm = pd.Series(x).rolling(k, center=True, min_periods=1).median().to_numpy(dtype=float, copy=True)
     sm[~np.isfinite(x)] = np.nan
     return sm
 
