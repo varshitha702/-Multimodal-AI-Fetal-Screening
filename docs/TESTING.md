@@ -17,9 +17,10 @@ Raw logs: `docs/evidence/pytest_run.txt`, `docs/evidence/frontend_smoke_run.txt`
 | Fetal health summary rules (F01–F24) | pytest | 28 (F05, F07 ×2; F16 ×3) | 28 | 0 | 0 |
 | Fetal heart: FOCUS split, CTR, segmentation, TTA (H01–H20) | pytest | 20 | 20 | 0 | 0 |
 | INTERGROWTH-21st verification (G01–G08) | pytest | 14 (incl. all 189 published table cells) | 14 | 0 | 0 |
+| Brief-4 dataset helpers (D01–D12) | pytest | 21 (D06 ×2, D10 ×7, D12 ×3 inputs) | 21 | 0 | 0 |
 | Frontend smoke (S1–S3) | `node --test` against `next start` | 3 | 3 | 0 | 0 |
 | End-to-end UI (E01–E24) | Playwright + Chrome, live backend and GPU models | 24 | 24 | 0 | 0 |
-| **Total** | | **246** | **246** | **0** | **0** |
+| **Total** | | **267** | **267** | **0** | **0** |
 
 Feature A (standard-plane gate) added T26–T32, P01–P13 and the plane steps in E03, E04, E12 and E13;
 Feature B (TTA uncertainty) added T33–T38, Q01–Q09 and E13–E15. The Python suite is **117 passed** locally
@@ -39,6 +40,25 @@ Screenshot of the pytest run: `docs/screenshots/test_run_pytest.png`.
 43235961106), ruff clean; frontend job lint + build + smoke passed. The dataset and trained checkpoint are not in the repository, so the four tests
 that need them (U05, U14, U27, U32, marked *data* below) are skipped in CI and run locally. The API tests never
 need them: they use a randomly initialised checkpoint created in a temp folder.
+
+## Brief-4 dataset helper tests (`tests/test_datasets_brief4.py`, run 7 Dec 2026: Python suite 240 passed)
+
+Synthetic inputs with known answers; no raw data needed, so they run in CI.
+
+| ID | What | Expected |
+|---|---|---|
+| D01 | CTU-UHB header: pH, BDecf, BE | parsed as floats |
+| D02 | Header keys with digits / punctuation (`Apgar5`, `Gest. weeks`, `Pos. II.st.`) | kept (an earlier regex dropped `Apgar1`/`Apgar5`) |
+| D03 | `NaN` values, signal-spec lines | NaN; signal lines ignored |
+| D04 | FHR signal loss (0 or NaN) | 0.5, 0.25, empty → 1.0, clean → 0.0 |
+| D05 | PhysioNet `SHA256SUMS.txt` parsing | (digest, path) pairs, `*` prefix stripped |
+| D06 | Unsafe paths `../evil.py`, `/etc/passwd` (×2) | `ValueError` (checked with POSIX and Windows rules) |
+| D07 | Maternal duplicate report, 3 copies + 1 | 2 unique, 2 extra copies, 3 rows in groups |
+| D08 | Same features, different labels | 1 conflicting feature vector |
+| D09 | SUFHSDB CTG cell `[]-142-130-135` | `[None, 142, 130, 135]` (gap keeps its position) |
+| D10 | Subject ID → record (×7, incl. twins) | `F93001`→`f1`, `17-1: right twin`→`f17-1`, ... |
+| D11 | Beats every 500 samples at 1 kHz | 120 bpm |
+| D12 | Simulated PCG SNR from file name (×3) | `SNR-10_2dB`→-10.2, `SNR-20dB`→-20.0 |
 
 ## How to run
 
