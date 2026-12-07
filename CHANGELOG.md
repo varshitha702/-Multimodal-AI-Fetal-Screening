@@ -10,6 +10,12 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   reference), NInFEA (no numeric reference) and UCI Maternal Health Risk (1,014 rows, only 452 unique) downloaded,
   inspected and documented in `docs/DATASET.md` Parts 5-10. `scripts/download_physionet.py` (SHA-256 verified),
   `ml/ctu_uhb.py`, `ml/heartbeat_data.py`, `ml/maternal_risk.py`, tests D01-D12. `wfdb` added to requirements.
+- **M1a FHR analysis (#27):** `ml/fhr.py` loads a raw FHR trace (WFDB / CSV) and handles artefacts (signal loss,
+  out-of-range, jump-and-settle, short-gap interpolation); `ml/figo.py` implements FIGO 2015 (baseline,
+  variability, accelerations, decelerations incl. prolonged, contractions, Table 1 category with all findings and
+  what was not assessed), every threshold quoted with its page. CTU-UHB stage 1 (506): normal 151, suspicious 204,
+  pathological 143, not assessable 8 (`outputs/ctu_features.csv`). Paper figure `docs/paper_figures/fhr_trace_figo.png`.
+  ADR-0013. Tests A01-A30 (49 cases).
 
 ## [Unreleased] - rename to CarmentaAI
 

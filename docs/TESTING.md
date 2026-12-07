@@ -18,9 +18,10 @@ Raw logs: `docs/evidence/pytest_run.txt`, `docs/evidence/frontend_smoke_run.txt`
 | Fetal heart: FOCUS split, CTR, segmentation, TTA (H01–H20) | pytest | 20 | 20 | 0 | 0 |
 | INTERGROWTH-21st verification (G01–G08) | pytest | 14 (incl. all 189 published table cells) | 14 | 0 | 0 |
 | Brief-4 dataset helpers (D01–D12) | pytest | 21 (D06 ×2, D10 ×7, D12 ×3 inputs) | 21 | 0 | 0 |
+| FHR trace + FIGO 2015 analysis (A01–A30) | pytest | 49 (A07 ×2, A09 ×4, A15 ×5, A17 ×5, A18 ×3, A21 ×4, A22 ×3) | 49 | 0 | 0 |
 | Frontend smoke (S1–S3) | `node --test` against `next start` | 3 | 3 | 0 | 0 |
 | End-to-end UI (E01–E24) | Playwright + Chrome, live backend and GPU models | 24 | 24 | 0 | 0 |
-| **Total** | | **267** | **267** | **0** | **0** |
+| **Total** | | **316** | **316** | **0** | **0** |
 
 Feature A (standard-plane gate) added T26–T32, P01–P13 and the plane steps in E03, E04, E12 and E13;
 Feature B (TTA uncertainty) added T33–T38, Q01–Q09 and E13–E15. The Python suite is **117 passed** locally
@@ -59,6 +60,44 @@ Synthetic inputs with known answers; no raw data needed, so they run in CI.
 | D10 | Subject ID → record (×7, incl. twins) | `F93001`→`f1`, `17-1: right twin`→`f17-1`, ... |
 | D11 | Beats every 500 samples at 1 kHz | 120 bpm |
 | D12 | Simulated PCG SNR from file name (×3) | `SNR-10_2dB`→-10.2, `SNR-20dB`→-20.0 |
+
+## FHR trace and FIGO 2015 tests (`tests/test_fhr.py`, run 7 Dec 2026: Python suite 289 passed)
+
+Synthetic 4 Hz traces with known answers (a smooth oscillation gives ~10 bpm bandwidth; trapezoid bumps are the
+events). Thresholds are FIGO 2015 (Ayres-de-Campos et al., Int J Gynaecol Obstet 131:13-24), see `ml/figo.py`.
+
+| ID | What | Expected |
+|---|---|---|
+| A01 | Clean 140 bpm trace | nothing removed, 100 % usable |
+| A02 | Zeros and NaN | counted as signal loss |
+| A03 | 2.5 s gap / 25 s gap | short gap interpolated (and masked), long gap kept missing |
+| A04 | 30 and 280 bpm samples | removed as out of range |
+| A05 | Single 60-bpm spike; 10-bpm step | spike removed, step kept |
+| A06 | Custom artefact limits | respected |
+| A07 | Empty / 2-D input (×2) | `ValueError` |
+| A08 | CSV with one column; `time_s,fhr` | loaded; fs 4 Hz / from time column |
+| A09 | Empty, header-only, non-increasing time, 3 unnamed columns (×4) | `ValueError` |
+| A10 | `.txt` file | `ValueError` |
+| A11 | Abrupt 40-bpm drop held 60 s | kept (real deceleration, not an artefact) |
+| A12 | New level after a 50 s gap | accepted |
+| A13 | Unsettled 190/100 burst | rejected |
+| A14 | Normal 40-min trace | baseline 140 ± 1.5, variability 5-25, no events, **normal** |
+| A15 | Baseline 158 / 165 / 112 / 105 / 95 bpm for 30 min (×5) | normal / suspicious (tachy) / normal / suspicious (brady) / pathological (< 100) |
+| A16 | 165 bpm for only 8 min | not tachycardia (needs > 10 min) |
+| A17 | Accelerations (×5): 20 bpm × 25 s; ~13 bpm; ~10 s; 40 s onset; 12 bpm × 12 s at 30 weeks | 1 / 0 / 0 / 0 / 1 |
+| A18 | 30-bpm decelerations (×3): 10 s onset; 40 s onset; 3.7 min | variable / late-type / prolonged |
+| A19 | ~13-bpm dip | not a deceleration |
+| A20 | Deceleration > 5 min | **pathological** |
+| A21 | Bandwidth 3 bpm 70 / 40 min; 32 bpm 45 / 25 min (×4) | reduced / not / increased / not |
+| A22 | Synthetic contractions 70 / 30 / 200 s (×3) | all detected / none / none (FIGO 45-120 s) |
+| A23 | Late-type deceleration with every contraction, 45 min | repetitive late → **pathological** |
+| A24 | Variable deceleration with every contraction | repetitive → **suspicious** |
+| A25 | Decelerations, no UC | category not assessable, listed under `not_assessed` |
+| A26 | No signal at all | not assessable, no baseline |
+| A27 | `classify()` against every Table-1 rule | as Table 1 |
+| A28 | Every FIGO constant | equals the quoted value |
+| A29 | Two decelerations that do not quite return to baseline | two events, not one prolonged |
+| A30 | Pathological trace that is also tachycardic | category pathological, reasons list both |
 
 ## How to run
 
