@@ -2,6 +2,15 @@
 
 All notable changes are listed here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] - brief 4 (pregnancy-long, heart-first monitoring)
+
+### Added
+- **Step 1, datasets (#26):** CTU-UHB intrapartum CTG (552 records; pH ≤ 7.05 in 44), adfecgdb (5 records,
+  3,191 verified fetal R-peaks), SUFHSDB (120 fetal PCGs, 104 with 10-s CTG reference), simulated fetal PCG (no
+  reference), NInFEA (no numeric reference) and UCI Maternal Health Risk (1,014 rows, only 452 unique) downloaded,
+  inspected and documented in `docs/DATASET.md` Parts 5-10. `scripts/download_physionet.py` (SHA-256 verified),
+  `ml/ctu_uhb.py`, `ml/heartbeat_data.py`, `ml/maternal_risk.py`, tests D01-D12. `wfdb` added to requirements.
+
 ## [Unreleased] - rename to CarmentaAI
 
 ### Changed
