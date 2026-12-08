@@ -13,16 +13,20 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import sessionmaker
 
 from backend.app.api.v1.ctg_routes import router as ctg_router
 from backend.app.api.v1.heart_routes import router as heart_router
+from backend.app.api.v1.pregnancy_routes import router as pregnancy_router
 from backend.app.api.v1.routes import router
 from backend.app.core.config import Settings, get_settings
 from backend.app.core.errors import register_exception_handlers
 from backend.app.core.logging import configure_logging
+from backend.app.db.session import make_engine
 from backend.app.schemas.prediction import DISCLAIMER
 from backend.app.services.ctg_service import CTGService
 from backend.app.services.heart_service import HeartService
+from backend.app.services.maternal_service import MaternalService
 from backend.app.services.model_service import ModelService
 
 log = logging.getLogger("carmentaai.api")
@@ -44,7 +48,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         heart = HeartService(settings)
         heart.load()
         app.state.heart_service = heart
+        maternal = MaternalService(settings)
+        maternal.load()
+        app.state.maternal_service = maternal
+        # Pregnancy timeline database (created on first start; demo data: python -m backend.app.db.seed)
+        engine = make_engine(settings.database_url)
+        app.state.sessionmaker = sessionmaker(engine, expire_on_commit=False)
         yield
+        engine.dispose()
         log.info("shutdown")
 
     app = FastAPI(
@@ -79,6 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router)
     app.include_router(ctg_router)
     app.include_router(heart_router)
+    app.include_router(pregnancy_router)
     return app
 
 
