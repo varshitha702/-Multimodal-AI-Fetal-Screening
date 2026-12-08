@@ -39,6 +39,12 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   as design choices) with reason, next step and parent text that never names a diagnosis; four labelled demo
   pregnancies from public-dataset results (`python -m backend.app.db.seed`). ADR-0012. Tests V01-V06, L01-L16,
   W01-W07.
+- **M6c pregnancy API (#34):** demo login (doctor / parent, HMAC-signed token; not real authentication), patients
+  (sorted by open alert level), visits (GA from the LMP), per-module uploads (CTG CSV → FIGO 2015; abdominal ECG CSV
+  or heart-sound WAV → M2; ultrasound → `/analyze`; maternal vitals → M4 with TreeSHAP top factors), alert sync after
+  every upload (new → open, replaced result → resolved, a doctor's acknowledge / resolve kept), alerts list /
+  acknowledge / resolve, timeline series with FIGO / ASE / INTERGROWTH bands, plain-language parent view. Existing
+  endpoints unchanged and token-free. `docs/API.md`; tests T62-T77.
 
 ### Removed
 - **M1b acidaemia model (#28): evaluated, then cut from the product.** pH ≤ 7.05 on CTU-UHB, patient-level

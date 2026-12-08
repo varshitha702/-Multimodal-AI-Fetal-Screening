@@ -1,12 +1,18 @@
 """FastAPI dependencies."""
 from __future__ import annotations
 
-from fastapi import Request
+from collections.abc import Iterator
+from typing import Annotated
 
+from fastapi import Depends, Request
+from sqlalchemy.orm import Session
+
+from backend.app.core.auth import DemoUser, read_token
 from backend.app.core.config import Settings
-from backend.app.core.errors import ModelNotLoadedError
+from backend.app.core.errors import ForbiddenError, ModelNotLoadedError, NotAuthenticatedError
 from backend.app.services.ctg_service import CTGService
 from backend.app.services.heart_service import HeartService
+from backend.app.services.maternal_service import MaternalService
 from backend.app.services.model_service import ModelService
 
 
@@ -47,4 +53,39 @@ def require_heart(request: Request) -> HeartService:
     service: HeartService = request.app.state.heart_service
     if not service.ready:
         raise ModelNotLoadedError(f"Heart model is not loaded. {service.load_error or ''}".strip())
+    return service
+
+
+# ---------------------------------------------------------------- pregnancy tool (Brief 4, M6c)
+def get_db(request: Request) -> Iterator[Session]:
+    """One SQLAlchemy session per request, from the engine created at startup."""
+    with request.app.state.sessionmaker() as s:
+        yield s
+
+
+def current_user(request: Request) -> DemoUser:
+    """Demo bearer token (backend/app/core/auth.py). 401 without a valid token."""
+    auth = request.headers.get("authorization", "")
+    scheme, _, token = auth.partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise NotAuthenticatedError("Log in first (POST /api/v1/auth/demo-login) and send "
+                                    "'Authorization: Bearer <token>'")
+    return read_token(token.strip(), request.app.state.settings.demo_token_secret)
+
+
+def require_doctor(user: Annotated[DemoUser, Depends(current_user)]) -> DemoUser:
+    if user.role != "doctor":
+        raise ForbiddenError("This needs the doctor role")
+    return user
+
+
+def get_maternal_service(request: Request) -> MaternalService:
+    return request.app.state.maternal_service
+
+
+def require_maternal(request: Request) -> MaternalService:
+    """503 when the maternal model failed to load at startup."""
+    service: MaternalService = request.app.state.maternal_service
+    if not service.ready:
+        raise ModelNotLoadedError(f"Maternal model is not loaded. {service.load_error or ''}".strip())
     return service
