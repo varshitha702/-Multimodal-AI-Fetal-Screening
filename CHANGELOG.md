@@ -16,6 +16,13 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   what was not assessed), every threshold quoted with its page. CTU-UHB stage 1 (506): normal 151, suspicious 204,
   pathological 143, not assessable 8 (`outputs/ctu_features.csv`). Paper figure `docs/paper_figures/fhr_trace_figo.png`.
   ADR-0013. Tests A01-A30 (49 cases).
+- **M2 heartbeat from a recording (#29):** `ml/heartbeat.py` (signal processing, 10-s windows): abdominal ECG
+  (maternal beat subtraction + fetal-QRS envelope periodicity) and heart sounds (80-400 Hz envelope periodicity).
+  New held-out data: Matonia et al. 2020 fetal ECG (CC0; DATASET Part 11; adfecgdb = 5 of its labour records, used
+  as development). Held-out: abdominal ECG labour (7 records) MAE 1.18 bpm, 96.9 % within ± 5 bpm, coverage 92.8 %;
+  pregnancy (10) 2.95 bpm, 94.5 %, 90.6 %; heart sounds SUFHSDB (50) 5.28 bpm, 76.1 %, coverage 46.3 %
+  (experimental). One bug (halved rate) found by a synthetic test after the first held-out run; both runs reported.
+  Bland-Altman figure `docs/paper_figures/heartbeat_bland_altman.png`. Tests M01-M10.
 
 ### Removed
 - **M1b acidaemia model (#28): evaluated, then cut from the product.** pH ≤ 7.05 on CTU-UHB, patient-level

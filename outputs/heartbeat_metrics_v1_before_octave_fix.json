@@ -1,0 +1,136 @@
+{
+  "config": {
+    "window_s": 10.0,
+    "search_bpm": [
+      80.0,
+      220.0
+    ],
+    "min_quality": 0.4,
+    "env_fs": 100.0,
+    "ecg_band_hz": [
+      5.0,
+      45.0
+    ],
+    "fqrs_band_hz": [
+      10.0,
+      40.0
+    ],
+    "maternal_min_rr_s": 0.33,
+    "maternal_window_s": [
+      0.25,
+      0.45
+    ],
+    "maternal_template_beats": 20,
+    "pcg_band_hz": [
+      80.0,
+      400.0
+    ]
+  },
+  "window_s": 10.0,
+  "results": {
+    "ECG-dev (B2 = adfecgdb)": {
+      "windows_with_reference": 147,
+      "estimated": 146,
+      "coverage": 0.9931972789115646,
+      "mae_bpm": 0.5518379261503763,
+      "within_5_bpm": 0.9794520547945206,
+      "bias_bpm": 0.2863553810819955,
+      "loa_bpm": [
+        -2.501164197212544,
+        3.073874959376535
+      ],
+      "records": 5,
+      "per_record_mae_median": 0.4168668668898639,
+      "per_record_mae_range": [
+        0.1243725019151133,
+        1.1206117696904478
+      ]
+    },
+    "ECG-test labour (B2)": {
+      "windows_with_reference": 207,
+      "estimated": 192,
+      "coverage": 0.927536231884058,
+      "mae_bpm": 2.4504676455499554,
+      "within_5_bpm": 0.953125,
+      "bias_bpm": -1.2538800716381813,
+      "loa_bpm": [
+        -25.658552463307668,
+        23.150792320031304
+      ],
+      "records": 7,
+      "per_record_mae_median": 0.21612854548560043,
+      "per_record_mae_range": [
+        0.1385223331505069,
+        26.77020913420358
+      ]
+    },
+    "ECG-test pregnancy (B1)": {
+      "windows_with_reference": 1174,
+      "estimated": 1065,
+      "coverage": 0.9071550255536627,
+      "mae_bpm": 5.849667942153494,
+      "within_5_bpm": 0.9098591549295775,
+      "bias_bpm": -5.2120877030923936,
+      "loa_bpm": [
+        -42.862474678107795,
+        32.43829927192301
+      ],
+      "records": 10,
+      "per_record_mae_median": 1.9346663670875692,
+      "per_record_mae_range": [
+        0.12678710904435414,
+        32.48289277959772
+      ]
+    },
+    "SUFHSDB-dev": {
+      "windows_with_reference": 337,
+      "estimated": 193,
+      "coverage": 0.5727002967359051,
+      "mae_bpm": 5.017096893689573,
+      "within_5_bpm": 0.7823834196891192,
+      "bias_bpm": -0.6277508489428525,
+      "loa_bpm": [
+        -26.818919873594005,
+        25.5634181757083
+      ],
+      "records": 54,
+      "per_record_mae_median": 3.0902750112498034,
+      "per_record_mae_range": [
+        1.2645532074992047,
+        84.81387290087196
+      ]
+    },
+    "SUFHSDB-test": {
+      "windows_with_reference": 307,
+      "estimated": 142,
+      "coverage": 0.46254071661237783,
+      "mae_bpm": 5.300783372100045,
+      "within_5_bpm": 0.7676056338028169,
+      "bias_bpm": -2.4726212076598797,
+      "loa_bpm": [
+        -29.26071759797159,
+        24.315475182651827
+      ],
+      "records": 50,
+      "per_record_mae_median": 2.8437913347688664,
+      "per_record_mae_range": [
+        0.8840015560119147,
+        30.293397458285426
+      ]
+    }
+  },
+  "sufhsdb_alignment_check_test": {
+    "-1": {
+      "windows": 126,
+      "mae_bpm": 6.71166563864532
+    },
+    "0": {
+      "windows": 142,
+      "mae_bpm": 5.300783372100045
+    },
+    "1": {
+      "windows": 121,
+      "mae_bpm": 7.2095118909386775
+    }
+  }
+}

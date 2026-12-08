@@ -65,7 +65,12 @@ data/raw/sufhsdb/        fN.wav/.hea (fetal PCG), mN.wav/.hea (maternal), FetalP
 data/raw/fpcg-sim/       fetalPCG_simulatedSNR-*.dat/.hea (1 kHz, no FHR reference)
 data/raw/ninfea/         see the PhysioNet page (bin, wfdb_format_ecg_and_respiration/, pwd_images/)
 data/raw/maternal-risk/  Maternal Health Risk Data Set.csv
+data/raw/matonia/        records.zip -> extracted/Data Records/B1_Pregnancy_dataset/, B2_Labour_dataset/ (M2)
 ```
+
+Matonia et al. 2020 fetal ECG (CC0, figshare doi:10.6084/m9.figshare.10311029): download
+`https://ndownloader.figshare.com/files/18736784` to `data/raw/matonia/records.zip` (195,091,538 bytes, md5
+`7a8c5402c9e100ef1b9a3f63f4b7b039`) and unzip into `data/raw/matonia/extracted/`.
 
 UCI Maternal Health Risk (CC BY 4.0): download
 `https://archive.ics.uci.edu/static/public/863/maternal+health+risk.zip` and extract the CSV into

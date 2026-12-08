@@ -1,7 +1,8 @@
 # Dataset cards: FOCUS (heart), HC18, FETAL_PLANES_DB, UCI CTG and the Brief-4 datasets
 
-Brief-4 datasets (Parts 5-10): CTU-UHB intrapartum CTG (M1); adfecgdb, SUFHSDB, simulated fetal PCG and NInFEA
-(M2 heartbeat); UCI Maternal Health Risk (M4). A usability summary closes Part 10.
+Brief-4 datasets (Parts 5-11): CTU-UHB intrapartum CTG (M1); adfecgdb, SUFHSDB, simulated fetal PCG and NInFEA
+(M2 heartbeat); UCI Maternal Health Risk (M4); Matonia et al. 2020 fetal ECG (M2, Part 11). A usability summary
+closes Part 11.
 
 Owner: Pujari Varshitha (dataset and preprocessing), for all datasets.
 
@@ -301,6 +302,9 @@ doi:10.13026/C2RP4B, ODC-By 1.0. 12 files, 14.6 MB, checksums verified.
   annotations", all type N). **3,191 annotated beats** in total, 5 women, 38-41 weeks (labour).
 * r10 has 4 beat-to-beat intervals giving < 50 or > 240 bpm (min 12, max 1,463 bpm): a missed or doubled
   annotation; scoring must use windowed rates (not single intervals) or exclude those intervals.
+* **The five records are five of the twelve labour records of Matonia et al. 2020 (Part 11)**: r01 = B2_Labour_01,
+  r04 = 07, r07 = 10, r08 = 11, r10 = 02 (identical annotated beat intervals; mean difference ≤ 1.3 ms over the
+  first 100 intervals, checked 8 Dec 2026). They must never be split across development and test.
 
 ## Intended use
 
@@ -403,14 +407,44 @@ Collected from hospitals and clinics in rural Bangladesh (UCI description).
 M4 maternal context only (not a diagnosis). Split by unique feature vector (all copies and conflicting labels of
 one vector in the same split), and report metrics on the de-duplicated test set.
 
+# Part 11: Matonia et al. 2020, fetal ECG with reference heartbeats (M2 held-out test)
+
+## Source
+
+A. Matonia, J. Jezewski, T. Kupka et al., "Fetal electrocardiograms, direct and abdominal with reference heartbeats annotations", *Scientific Data* 7:200, 2020,
+doi:10.1038/s41597-020-0538-z. Data: figshare doi:10.6084/m9.figshare.10311029, **CC0**. One zip, 195.1 MB, md5
+verified. Found through the Gemini research report and checked against the paper (PMC7316827) and the files.
+
+## Contents (verified from the files)
+
+| Set | Records | Length | Signals | Reference |
+|---|---|---|---|---|
+| B1 pregnancy | 10 | 20 min (598,900 samples at 500 Hz) | 8 columns: 4 filtered abdominal leads + 4 maternal-suppressed signals | fetal R peaks at 500 Hz with a flag (1 = "correctly verified" by an expert, 0 = could not be verified) |
+| B2 labour | 12 | 5 min (150,000 samples at 500 Hz) | same 8 columns + direct scalp FECG at 1 kHz | fetal R peaks of the direct FECG (1 kHz), expert verified |
+
+* Gestational age: B1 32-42 weeks, B2 38-42 weeks (per set; not per record). KOMPOREL system, 4 abdominal electrodes
+  around the navel, reference above the pubic symphysis.
+* Text files use a decimal comma and tabs; the paper does not list the column order. Columns 1-4 have the large
+  maternal QRS (filtered abdominal leads), 5-8 do not (maternal suppressed); M2 uses only columns 1-4.
+* The paper is inconsistent about B1: the Data Records say the fetal R peaks were verified by experts, the Technical
+  Validation says B1 was used "only to optimize particular parameters" because of a lack of expert verification.
+  M2 uses only beats flagged 1 and treats B1 as the weaker reference.
+* B2_Labour_01, 02, 07, 10, 11 are the PhysioNet adfecgdb records (Part 6).
+
+## Intended use
+
+M2 held-out test: B2 03, 04, 05, 06, 08, 09, 12 (labour, direct-ECG reference) and B1 01-10 (pregnancy). The
+adfecgdb / B2 overlap records are the development set.
+
 ## Brief-4 usability summary
 
 | Module | Dataset | Usable? | Reference / label | Main limitation |
 |---|---|---|---|---|
 | M1 FHR analysis | CTU-UHB | Yes | umbilical pH (all 552) | intrapartum only; no expert FIGO labels |
-| M1 acidaemia model | CTU-UHB | Yes | pH ≤ 7.05: 44 / 552 | few positives |
-| M2 heartbeat (ECG) | adfecgdb | Yes, accuracy number | 3,191 verified R-peaks | 5 records |
-| M2 heartbeat (sound) | SUFHSDB | Yes, window-level (alignment to be checked) | 10-s CTG averages | window-level reference |
+| M1 acidaemia model | CTU-UHB | Evaluated, cut | pH ≤ 7.05: 44 / 552 | signal is delivery mode / signal loss (MODEL_CARD M1b) |
+| M2 heartbeat (ECG), development | adfecgdb | Yes | 3,191 verified R-peaks | 5 records; = 5 Matonia B2 records |
+| M2 heartbeat (ECG), test | Matonia B1 + B2 | Yes, held-out accuracy | expert-verified R peaks | 17 records; B1 reference weaker |
+| M2 heartbeat (sound) | SUFHSDB | Yes, window-level (alignment supported by the ±1-window shift check) | 10-s CTG averages | window-level reference |
 | M2 robustness | simfpcgdb | No accuracy number | none | simulated, no FHR in files |
 | M2 (optional) | NInFEA | Not used | Doppler images only | no numeric reference |
 | M4 maternal risk | UCI 863 | Yes, with de-duplication | low / mid / high | 55 % duplicate rows, 35 label conflicts |

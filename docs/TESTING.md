@@ -20,9 +20,10 @@ Raw logs: `docs/evidence/pytest_run.txt`, `docs/evidence/frontend_smoke_run.txt`
 | Brief-4 dataset helpers (D01–D12) | pytest | 21 (D06 ×2, D10 ×7, D12 ×3 inputs) | 21 | 0 | 0 |
 | FHR trace + FIGO 2015 analysis (A01–A30) | pytest | 49 (A07 ×2, A09 ×4, A15 ×5, A17 ×5, A18 ×3, A21 ×4, A22 ×3) | 49 | 0 | 0 |
 | Acidaemia model, cut (B01–B11) | pytest | 11 | 11 | 0 | 0 |
+| Heartbeat from a recording (M01–M10) | pytest | 12 (M03 ×3) | 12 | 0 | 0 |
 | Frontend smoke (S1–S3) | `node --test` against `next start` | 3 | 3 | 0 | 0 |
 | End-to-end UI (E01–E24) | Playwright + Chrome, live backend and GPU models | 24 | 24 | 0 | 0 |
-| **Total** | | **327** | **327** | **0** | **0** |
+| **Total** | | **339** | **339** | **0** | **0** |
 
 Feature A (standard-plane gate) added T26–T32, P01–P13 and the plane steps in E03, E04, E12 and E13;
 Feature B (TTA uncertainty) added T33–T38, Q01–Q09 and E13–E15. The Python suite is **117 passed** locally
@@ -119,6 +120,24 @@ product (MODEL_CARD M1b); these tests keep the negative result reproducible.
 | B09 | Metrics file | counts add up; AUC inside its CI; selection on training CV |
 | B10 | Exported logistic-regression parameters | reproduce the saved test scores without sklearn |
 | B11 | Confound check | FHR features alone (recordings with a second stage, no signal loss) CV AUC < 0.6 |
+
+## Heartbeat estimator tests (`tests/test_heartbeat.py`, run 8 Dec 2026: Python suite 312 passed)
+
+Synthetic signals with a known rate; no raw data needed (run in CI). M03 found the halved-rate bug described in
+MODEL_CARD (M2).
+
+| ID | What | Expected |
+|---|---|---|
+| M01 | Envelope pulse train at 140 bpm | 140 ± 1 bpm, quality > 0.5 |
+| M02 | Flat envelope | no rate |
+| M03 | 4-lead mixture: maternal 80 bpm (10× amplitude) + fetal 115 / 140 / 165 bpm + noise (×3) | fetal rate ± 2 bpm, ≥ 80 % coverage, ~80 maternal peaks in 60 s |
+| M04 | 150-Hz tone bursts at 150 bpm (PCG) | 150 ± 2 bpm |
+| M05 | White noise | ≤ 50 % of windows get an estimate |
+| M06 | 2-D PCG, too-short PCG / ECG | `ValueError` |
+| M07 | Reference beats at 120 bpm with a 7.5-s hole | 120 / none / 120 |
+| M08 | Unverified beats over 4 s; a doubled annotation | no reference for the window |
+| M09 | `score` on known errors | coverage 2/3, MAE 5, 50 % within ± 5, bias +5 |
+| M10 | Search band | covers < 110 and > 160 bpm (FIGO brady- / tachycardia not clipped); 10-s window |
 
 ## How to run
 
