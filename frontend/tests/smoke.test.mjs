@@ -65,3 +65,15 @@ test("S3 old /model link redirects to /evidence; unknown route returns 404", asy
   assert.match(res.headers.get("location") ?? "", /\/evidence$/);
   assert.equal((await fetch(`${BASE}/does-not-exist`)).status, 404);
 });
+
+test("S4 pregnancy monitor routes render with the disclaimer; sample recordings are served", async () => {
+  for (const path of ["/login", "/patients", "/patients/1", "/patients/1/visit/1", "/parent/1"]) {
+    const res = await fetch(`${BASE}${path}`);
+    assert.equal(res.status, 200, path);
+    assert.match(await res.text(), /not a medical device/, path);
+  }
+  const csv = await fetch(`${BASE}/samples/ctg_CTU-UHB_1007_stage1.csv`);
+  assert.equal(csv.status, 200);
+  assert.match((await csv.text()).slice(0, 20), /^time_s,fhr,uc/);
+  assert.equal((await fetch(`${BASE}/samples/heartbeat_Matonia_B1_05_60s.csv`)).status, 200);
+});

@@ -1,0 +1,13 @@
+E25 PASS  login: protected page redirects to login (demo roles, 'not real authentication'); doctor login
+E26 PASS  dashboard: B (Urgent), C, D (Review), A (no alert); 'Demo data' tags; active alerts panel
+E27 PASS  Demo D timeline: FHR / area ratio / CTR / HC centile / maternal panels with cited bands; A6 trend and A9 small-head alerts; table view
+E28 PASS  new visit step 1 (heart first): CTU-UHB 1007 trace -> FIGO pathological, FHR plot with baseline and 110-160 band, reasons, not-assessed list
+E29 PASS  step 2: Matonia B1-05 abdominal ECG (60 s) -> FHR 143 bpm with window coverage
+E30 PASS  step 3: FOCUS test 008 routed to heart (TTA on) -> area ratio and CTR stored
+E31 PASS  step 4: maternal vitals -> high risk, three explaining factors
+E32 PASS  step 5 (head last): HC18 544, pixel spacing auto-filled, HC stored with the visit's GA
+E33 PASS  visit summary: Urgent A1 (FIGO pathological) first, Review A10; acknowledged A1
+E34 PASS  timeline gains today's CTG and recording points; dashboard lists the acknowledged Urgent A1 under Demo D, which ranks by its open Review alerts
+E35 PASS  parent view: plain messages (no findings, numbers or diagnoses), visits and checks, disclaimer; another pregnancy refused
+E36 PASS  mobile (390 px): login and dashboard usable
+12 pregnancy UI checks passed
