@@ -66,3 +66,14 @@ decelerations (median 7.8 %, up to 89.9 % of a record flagged); it was replaced 
 * Contraction detection from a tocodynamometer is approximate (FIGO: only frequency is reliable); it undercounts
   on noisy UC, which makes "repetitive" under-assessed (fewer windows with ≥ 3 contractions), not over-called.
 * The features table `outputs/ctu_features.csv` feeds the acidaemia model (M1b, ADR to follow in #28).
+
+## Addendum (8 Dec 2026): acidaemia model (M1b) cut from the product
+
+A model trained on the M1a features to predict umbilical artery pH ≤ 7.05 reached test AUC 0.73 (95 % CI
+0.57-0.89; FIGO category alone 0.65). The confound check (`python -m ml.acidaemia_confound`, training CV only)
+showed the signal comes from % signal loss, which mostly marks caesarean recordings that end with transfer to
+theatre (median loss 33.5 % vs 13.0 %; acidaemia 26 % vs 6.5 %). With signal loss removed and only recordings with a
+second stage, the FHR features give CV AUC 0.52 (logistic) / 0.48 (XGBoost), i.e. chance.
+
+Decision: the FIGO 2015 analysis remains the intrapartum output; no acidaemia score is shown in the API or website.
+The code, split and outputs stay as a reproducible negative result (`docs/MODEL_CARD.md`, M1b).

@@ -17,6 +17,14 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   pathological 143, not assessable 8 (`outputs/ctu_features.csv`). Paper figure `docs/paper_figures/fhr_trace_figo.png`.
   ADR-0013. Tests A01-A30 (49 cases).
 
+### Removed
+- **M1b acidaemia model (#28): evaluated, then cut from the product.** pH ≤ 7.05 on CTU-UHB, patient-level
+  stratified hold-out (138 test, 11 acidaemic), CV-selected XGBoost: test AUC 0.73 (0.57-0.89) vs FIGO category
+  alone 0.65 (0.55-0.75); sensitivity 6/11, specificity 88/127. The confound check (`ml/acidaemia_confound.py`)
+  showed the signal is % signal loss / caesarean delivery, not the FHR: FHR features alone on recordings with a
+  second stage give CV AUC 0.52 / 0.48. Code, split (`data/splits/ctu_split.csv`), outputs and ROC figure kept as a
+  negative result; no score in the API or website. ADR-0013 addendum. Tests B01-B11.
+
 ## [Unreleased] - rename to CarmentaAI
 
 ### Changed

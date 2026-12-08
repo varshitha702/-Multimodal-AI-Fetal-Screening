@@ -1,4 +1,4 @@
-# Model cards: FHR analysis (FIGO 2015), fetal heart (CTR), HC18 U-Net, standard-plane gate, TTA uncertainty and CTG
+# Model cards: FHR analysis (FIGO 2015), acidaemia (cut), fetal heart (CTR), HC18 U-Net, standard-plane gate, TTA uncertainty and CTG
 
 # Model card: fetal heart rate analysis from a raw CTG trace (FIGO 2015; Brief 4, M1a)
 
@@ -57,6 +57,89 @@ when the engineering parameters were set (pH was not looked at; ADR-0013).
 * Contraction detection from a tocodynamometer is approximate and undercounts on noisy UC (median 2.0 / 10 min).
 * Variability is the 1-min bandwidth of the 4 Hz signal; residual noise makes it higher than a visual reading
   (median 19.5 bpm), so reduced variability may be under-called.
+
+
+# Model card: neonatal acidaemia from CTG features (Brief 4, M1b) - **cut from the product**
+
+Code: `ml/acidaemia.py`, `ml/train_acidaemia.py`, `ml/acidaemia_confound.py`. Tests B01-B11.
+**Verdict: does not work as a fetal-heart model. Not exposed in the API or website.** Kept as a documented
+negative result (evaluation code, split and outputs stay in the repository so the numbers can be reproduced).
+
+## Set-up
+
+* Outcome: umbilical artery **pH ≤ 7.05** (Chudáček et al., BMC Pregnancy Childbirth 14:16, 2014: "pH ≤7.05 [16]
+  is used as a threshold by most studies"). CTU-UHB: 44 of 552 (8.0 %).
+* Inputs: the 16 M1a features of the first stage of labour (`ml/acidaemia.py` `FEATURE_NAMES`: event rates per hour,
+  baseline, variability, longest abnormal episodes, contractions / 10 min, % signal loss, FIGO category). The 46
+  recordings without a second-stage marker (42 caesareans) enter as the whole recording.
+* Split (`data/splits/ctu_split.csv`): one recording per delivery, so record-level = patient-level. Stratified test
+  hold-out of 138 (11 acidaemic); 414 for training (33 acidaemic).
+* Selection on training only: logistic regression (C grid) and XGBoost (8 configurations), repeated stratified
+  5-fold CV × 10, best mean CV AUC. Threshold (Youden J) and logistic recalibration from out-of-fold predictions.
+  The test set was predicted once (`python -m ml.train_acidaemia`, rerun 8 Dec 2026 with identical metrics).
+
+## Held-out test results (n = 138, 11 acidaemic; `outputs/ctu_metrics.json`)
+
+| Model | Test AUC (95 % bootstrap CI) | Train CV AUC (mean ± SD) |
+|---|---|---|
+| XGBoost (chosen: depth 3, 100 trees, min_child_weight 5) | 0.73 (0.57-0.89) | 0.729 ± 0.102 |
+| Logistic regression (C = 0.01) | 0.70 (0.51-0.88) | 0.725 ± 0.103 |
+| FIGO category alone (normal / suspicious / pathological) | 0.65 (0.55-0.75) | 0.553 (train, no fitting) |
+| Chance | 0.50 | |
+
+At the OOF threshold (0.101): sensitivity 6/11 = 55 % (Wilson 95 % CI 28-79 %), specificity 88/127 = 69 %
+(61-77 %), PPV 13 %, NPV 95 %. Brier 0.065, ECE 0.048 (5 equal-count bins). ROC: `docs/paper_figures/ctu_roc.png`.
+
+## Why it is cut: the signal is recording quality and delivery mode, not the fetal heart
+
+The largest input in both models is **% signal loss** (largest standardised logistic coefficient, +0.38; largest
+mean |SHAP|, 0.76). `python -m ml.acidaemia_confound` (`outputs/ctu_confound.json`, **training records and CV only,
+test set not used**) shows why:
+
+| Training records | n | Acidaemic | Median signal loss |
+|---|---|---|---|
+| With a second stage (stage-1 segment used) | 383 | 25 (6.5 %) | 13.0 % |
+| No second-stage marker (whole record, mostly caesarean) | 31 | 8 (26 %) | 33.5 % |
+
+The caesarean traces end with the decision and transfer to theatre (signal loss), and those babies are more often
+acidaemic. Delivery mode is not known while the CTG is being monitored, so this is leakage, not physiology.
+
+| CV AUC (mean ± SD, 10 × 5-fold) | Logistic regression | XGBoost |
+|---|---|---|
+| All 414, all features | 0.725 ± 0.103 | 0.729 ± 0.102 |
+| All 414, without signal loss | 0.638 ± 0.110 | 0.592 ± 0.126 |
+| 383 with a second stage, all features | 0.648 ± 0.122 | 0.701 ± 0.129 |
+| **383 with a second stage, without signal loss (FHR features only)** | **0.523 ± 0.122** | **0.482 ± 0.102** |
+
+Signal loss alone: AUC 0.70 (all training) and 0.66 (with a second stage); FIGO category alone 0.55 / 0.57. With
+the leakage removed, the FHR features are at chance. Even signal loss within the first stage is a property of the
+recording (maternal movement, probe position), not of the fetus, and would not transfer to another hospital or
+device. A score built on it would be misleading in a monitoring app, so it is not shown.
+
+## Published context (checked against the primary text, 8 Dec 2026)
+
+* Mendis et al., Bioengineering 10(9):1007, 2023 (doi:10.3390/bioengineering10091007), review: "the current best
+  performance achieved on the complete CTU-UHB dataset with pH threshold < 7.05 is 33–65% TPR" at 5-20 % FPR;
+  clinical practice "about 31–48% at a 16–21% false positive rate"; Petrozziello et al. AUC 0.82 on all of CTU-UHB.
+* Ekengård et al., Eur J Obstet Gynecol Reprod Biol X 9:100120, 2020 (doi:10.1016/j.eurox.2020.100120), 295
+  neonates with pH < 7.05 vs 591 with pH ≥ 7.15, second stage: "The classification pathological using FIGO-15 had a
+  sensitivity of 50 % and specificity of 88 %".
+* Varisco et al., Bioengineering 13(2):146, 2026 (doi:10.3390/bioengineering13020146), quoting the review by
+  Francis et al.: of 36 studies, 22 used CTU-UHB and "only 4 performed a validation of the prediction results using
+  an external dataset".
+
+Our sensitivity 55 % at 31 % FPR sits inside the published clinical range, but the confound check shows that this
+number does not come from the FHR. Published CTU-UHB pipelines that include caesarean or end-of-recording segments
+may carry the same leakage; we did not check them.
+
+## What this means for CarmentaAI
+
+* The intrapartum FHR output is the **FIGO 2015 analysis (M1a)**: a cited, explainable, rule-based reading of the
+  trace. It does not claim to predict acidaemia (pH ≤ 7.05 in 3.3 % of normal vs 7.7 % of pathological stage-1
+  traces).
+* Signal loss is shown to the user as a trace-quality warning (M1a already reports it), never as a risk score.
+* For the paper this is a useful negative result: on CTU-UHB, a naive pipeline reaches a respectable-looking
+  AUC 0.73 that comes from delivery mode and signal quality.
 
 
 # Model card: fetal heart (heart and thorax segmentation, cardiothoracic ratio)

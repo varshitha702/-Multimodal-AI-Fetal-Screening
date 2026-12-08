@@ -1,0 +1,334 @@
+{
+  "outcome": "umbilical artery pH <= 7.05 (Chudacek et al. 2014)",
+  "n": {
+    "train": 414,
+    "train_pos": 33,
+    "test": 138,
+    "test_pos": 11
+  },
+  "features": [
+    "accelerations_per_h",
+    "decelerations_per_h",
+    "decel_variable_per_h",
+    "decel_late_type_per_h",
+    "decel_prolonged_per_h",
+    "decel_over_5min_per_h",
+    "decel_total_area_bpm_min_per_h",
+    "baseline_bpm",
+    "variability_bpm",
+    "reduced_variability_longest_min",
+    "increased_variability_longest_min",
+    "tachycardia_longest_min",
+    "bradycardia_longest_min",
+    "contractions_per_10min",
+    "signal_loss_pct",
+    "figo_category_ordinal"
+  ],
+  "cv": {
+    "repeats": 10,
+    "folds": 5,
+    "results": [
+      {
+        "family": "logreg",
+        "params": {
+          "C": 0.01
+        },
+        "cv_auc_mean": 0.724790385053543,
+        "cv_auc_sd": 0.10344144745740849,
+        "oof_auc": 0.7231368806171955
+      },
+      {
+        "family": "logreg",
+        "params": {
+          "C": 0.03
+        },
+        "cv_auc_mean": 0.7186984506721349,
+        "cv_auc_sd": 0.10346910074286635,
+        "oof_auc": 0.7166149685834725
+      },
+      {
+        "family": "logreg",
+        "params": {
+          "C": 0.1
+        },
+        "cv_auc_mean": 0.704662223741171,
+        "cv_auc_sd": 0.10529110220548941,
+        "oof_auc": 0.7054799968185795
+      },
+      {
+        "family": "logreg",
+        "params": {
+          "C": 0.3
+        },
+        "cv_auc_mean": 0.6935446570972885,
+        "cv_auc_sd": 0.10530605388310198,
+        "oof_auc": 0.6920384951881015
+      },
+      {
+        "family": "logreg",
+        "params": {
+          "C": 1.0
+        },
+        "cv_auc_mean": 0.681752677147414,
+        "cv_auc_sd": 0.10259188731784755,
+        "oof_auc": 0.6774834963811341
+      },
+      {
+        "family": "xgboost",
+        "params": {
+          "max_depth": 2,
+          "n_estimators": 100,
+          "min_child_weight": 1
+        },
+        "cv_auc_mean": 0.711449077238551,
+        "cv_auc_sd": 0.1018516740093955,
+        "oof_auc": 0.7237731647180466
+      },
+      {
+        "family": "xgboost",
+        "params": {
+          "max_depth": 2,
+          "n_estimators": 100,
+          "min_child_weight": 5
+        },
+        "cv_auc_mean": 0.7201139211665527,
+        "cv_auc_sd": 0.10239614794012925,
+        "oof_auc": 0.7282271534240039
+      },
+      {
+        "family": "xgboost",
+        "params": {
+          "max_depth": 2,
+          "n_estimators": 300,
+          "min_child_weight": 1
+        },
+        "cv_auc_mean": 0.7079294827979039,
+        "cv_auc_sd": 0.10084993131017406,
+        "oof_auc": 0.7159786844826216
+      },
+      {
+        "family": "xgboost",
+        "params": {
+          "max_depth": 2,
+          "n_estimators": 300,
+          "min_child_weight": 5
+        },
+        "cv_auc_mean": 0.7071605149236728,
+        "cv_auc_sd": 0.10163013556950523,
+        "oof_auc": 0.7127177284657599
+      },
+      {
+        "family": "xgboost",
+        "params": {
+          "max_depth": 3,
+          "n_estimators": 100,
+          "min_child_weight": 1
+        },
+        "cv_auc_mean": 0.7198353839143313,
+        "cv_auc_sd": 0.10524894761410798,
+        "oof_auc": 0.7306132188021951
+      },
+      {
+        "family": "xgboost",
+        "params": {
+          "max_depth": 3,
+          "n_estimators": 100,
+          "min_child_weight": 5
+        },
+        "cv_auc_mean": 0.7291615402141719,
+        "cv_auc_sd": 0.10172085367130689,
+        "oof_auc": 0.7364193112224607
+      },
+      {
+        "family": "xgboost",
+        "params": {
+          "max_depth": 3,
+          "n_estimators": 300,
+          "min_child_weight": 1
+        },
+        "cv_auc_mean": 0.7253394850763272,
+        "cv_auc_sd": 0.1012028346864055,
+        "oof_auc": 0.7310108963652272
+      },
+      {
+        "family": "xgboost",
+        "params": {
+          "max_depth": 3,
+          "n_estimators": 300,
+          "min_child_weight": 5
+        },
+        "cv_auc_mean": 0.7280923900660743,
+        "cv_auc_sd": 0.09165422696098488,
+        "oof_auc": 0.7358625626342161
+      }
+    ],
+    "best_logreg": {
+      "family": "logreg",
+      "params": {
+        "C": 0.01
+      },
+      "cv_auc_mean": 0.724790385053543,
+      "cv_auc_sd": 0.10344144745740849,
+      "oof_auc": 0.7231368806171955
+    },
+    "best_xgboost": {
+      "family": "xgboost",
+      "params": {
+        "max_depth": 3,
+        "n_estimators": 100,
+        "min_child_weight": 5
+      },
+      "cv_auc_mean": 0.7291615402141719,
+      "cv_auc_sd": 0.10172085367130689,
+      "oof_auc": 0.7364193112224607
+    },
+    "figo_category_only_auc_train": 0.553328561202577
+  },
+  "chosen": {
+    "family": "xgboost",
+    "params": {
+      "max_depth": 3,
+      "n_estimators": 100,
+      "min_child_weight": 5
+    },
+    "selected_by": "mean CV AUC on training records",
+    "threshold_recalibrated": 0.10080044861234694,
+    "threshold_from": "Youden J on recalibrated OOF predictions"
+  },
+  "test": {
+    "chosen_model": {
+      "auc": 0.732283464566929,
+      "auc_ci95": [
+        0.5669112383679312,
+        0.8890837508947743
+      ],
+      "threshold": 0.10080044861234694,
+      "tp": 6,
+      "fn": 5,
+      "tn": 88,
+      "fp": 39,
+      "sensitivity": 0.5454545454545454,
+      "sensitivity_ci": [
+        0.2800915357859759,
+        0.7872872851236217
+      ],
+      "specificity": 0.6929133858267716,
+      "specificity_ci": [
+        0.6080071373199335,
+        0.766491896999567
+      ],
+      "ppv": 0.13333333333333333,
+      "npv": 0.946236559139785,
+      "brier": 0.06491231267596999,
+      "ece": 0.04827843632937598,
+      "reliability": [
+        {
+          "mean_pred": 0.01766604428559469,
+          "observed": 0.0,
+          "n": 28
+        },
+        {
+          "mean_pred": 0.03608691799649111,
+          "observed": 0.07142857142857142,
+          "n": 28
+        },
+        {
+          "mean_pred": 0.06028870479202149,
+          "observed": 0.10714285714285714,
+          "n": 28
+        },
+        {
+          "mean_pred": 0.11060245927233302,
+          "observed": 0.0,
+          "n": 27
+        },
+        {
+          "mean_pred": 0.254815778191948,
+          "observed": 0.2222222222222222,
+          "n": 27
+        }
+      ]
+    },
+    "logreg": {
+      "auc": 0.7029348604151754,
+      "auc_ci95": [
+        0.5103793843951324,
+        0.8797602004294918
+      ]
+    },
+    "xgboost": {
+      "auc": 0.732283464566929,
+      "auc_ci95": [
+        0.5669112383679312,
+        0.8890837508947743
+      ]
+    },
+    "figo_category_only": {
+      "auc": 0.6463851109520401,
+      "auc_ci95": [
+        0.5472172512526843,
+        0.7473246241947029
+      ]
+    },
+    "chance_auc": 0.5,
+    "prevalence": 0.07971014492753623
+  },
+  "oof_train_chosen": {
+    "auc": 0.7364193112224607,
+    "threshold": 0.10080044861234694,
+    "tp": 21,
+    "fn": 12,
+    "tn": 291,
+    "fp": 90,
+    "sensitivity": 0.6363636363636364,
+    "sensitivity_ci": [
+      0.46616178171050116,
+      0.7781282185578974
+    ],
+    "specificity": 0.7637795275590551,
+    "specificity_ci": [
+      0.7186273808202612,
+      0.8036656189627955
+    ],
+    "ppv": 0.1891891891891892,
+    "npv": 0.9603960396039604
+  },
+  "explain": {
+    "logreg_standardised_coef": {
+      "accelerations_per_h": -0.0017540765047169464,
+      "decelerations_per_h": 0.058767839337028706,
+      "decel_variable_per_h": 0.02435090760037142,
+      "decel_late_type_per_h": 0.08546482590282199,
+      "decel_prolonged_per_h": 0.12839825986831924,
+      "decel_over_5min_per_h": 0.025158684282719702,
+      "decel_total_area_bpm_min_per_h": 0.09653045620182006,
+      "baseline_bpm": 0.11271509559201412,
+      "variability_bpm": 0.11551071850783165,
+      "reduced_variability_longest_min": 0.03164538929483406,
+      "increased_variability_longest_min": -0.02555094313392466,
+      "tachycardia_longest_min": 0.14584510881141832,
+      "bradycardia_longest_min": 0.11908332205176735,
+      "contractions_per_10min": -0.197373040769489,
+      "signal_loss_pct": 0.37667928055401617,
+      "figo_category_ordinal": 0.040600820794825104
+    },
+    "xgboost_mean_abs_shap": {
+      "accelerations_per_h": 0.1270550936460495,
+      "decelerations_per_h": 0.1874525249004364,
+      "decel_variable_per_h": 0.040402960032224655,
+      "decel_late_type_per_h": 0.20383945107460022,
+      "decel_prolonged_per_h": 0.026960359886288643,
+      "decel_over_5min_per_h": 0.0,
+      "decel_total_area_bpm_min_per_h": 0.207085520029068,
+      "baseline_bpm": 0.22766873240470886,
+      "variability_bpm": 0.35249707102775574,
+      "reduced_variability_longest_min": 0.0,
+      "increased_variability_longest_min": 0.46904727816581726,
+      "tachycardia_longest_min": 0.2241327166557312,
+      "bradycardia_longest_min": 0.03660314902663231,
+      "contractions_per_10min": 0.33675259351730347,
+      "signal_loss_pct": 0.7637154459953308,
+      "figo_category_ordinal": 0.026849709451198578
+    }
+  }
+}
