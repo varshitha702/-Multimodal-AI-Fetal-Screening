@@ -126,7 +126,7 @@ flowchart LR
     A --> S[CTR per pass -> mean +- SD<br/>heart-mask disagreement]
     S --> F{SD or disagreement above<br/>validation P90?}
     F -- yes --> L[Low reliability, re-scan]
-    R --> Q[Quality flags, overlay PNG,<br/>reference range not established]
+    R --> Q[Quality flags, overlay PNG,<br/>area ratio vs ASE 2023 < 0.34]
 ```
 
 ## 5. Flowchart: analysing one image with `/analyze`

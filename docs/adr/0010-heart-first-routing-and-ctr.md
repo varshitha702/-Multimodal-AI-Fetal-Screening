@@ -35,3 +35,12 @@ images with heart and thorax ellipses), whose images all come from FETAL_PLANES_
   on the unseen FOCUS images.
 * Not done (Phase 2): four-chamber-specific view check, CTR reference range, a second heart dataset
   (first-trimester heart views were not used without a verified download and licence).
+
+## Addendum (8 Dec 2026, Brief 4 #30): heart-size rule activated on the area ratio
+
+A cited limit was found and checked at source: ASE 2023 fetal echocardiography guideline (Moon-Grady et al., J Am Soc
+Echocardiogr 36:679-723, Table 3, p. 686), "cardiothoracic area ratio (normal <0.34)". Rule R3 now flags an area
+ratio ≥ 0.34 on a measurement that TTA did not flag (Review recommended). The FOCUS annotations put 1 of 296 images at
+or above 0.34; on the test set the rule gives no false flag (the one predicted value ≥ 0.34 is TTA-flagged). The
+diameter ratio keeps "no gestational-age-matched reference" (Sirilert et al. 2019 needs GA and a confirmed
+measurement method). CHD detection from images stays Phase-2. Details: MODEL_CARD, heart size reference.

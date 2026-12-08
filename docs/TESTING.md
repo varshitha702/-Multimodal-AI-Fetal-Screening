@@ -14,7 +14,7 @@ Raw logs: `docs/evidence/pytest_run.txt`, `docs/evidence/frontend_smoke_run.txt`
 | Plane quality gate (P01–P13) | pytest | 13 | 13 | 0 | 0 |
 | TTA uncertainty (Q01–Q09) | pytest | 14 (Q01 has 6 transforms) | 14 | 0 | 0 |
 | CTG branch (C01–C08) | pytest | 8 | 8 | 0 | 0 |
-| Fetal health summary rules (F01–F24) | pytest | 28 (F05, F07 ×2; F16 ×3) | 28 | 0 | 0 |
+| Fetal health summary rules (F01–F28) | pytest | 34 (F05, F07 ×2; F16 ×3; F26 ×3) | 34 | 0 | 0 |
 | Fetal heart: FOCUS split, CTR, segmentation, TTA (H01–H20) | pytest | 20 | 20 | 0 | 0 |
 | INTERGROWTH-21st verification (G01–G08) | pytest | 14 (incl. all 189 published table cells) | 14 | 0 | 0 |
 | Brief-4 dataset helpers (D01–D12) | pytest | 21 (D06 ×2, D10 ×7, D12 ×3 inputs) | 21 | 0 | 0 |
@@ -23,7 +23,7 @@ Raw logs: `docs/evidence/pytest_run.txt`, `docs/evidence/frontend_smoke_run.txt`
 | Heartbeat from a recording (M01–M10) | pytest | 12 (M03 ×3) | 12 | 0 | 0 |
 | Frontend smoke (S1–S3) | `node --test` against `next start` | 3 | 3 | 0 | 0 |
 | End-to-end UI (E01–E24) | Playwright + Chrome, live backend and GPU models | 24 | 24 | 0 | 0 |
-| **Total** | | **339** | **339** | **0** | **0** |
+| **Total** | | **345** | **345** | **0** | **0** |
 
 Feature A (standard-plane gate) added T26–T32, P01–P13 and the plane steps in E03, E04, E12 and E13;
 Feature B (TTA uncertainty) added T33–T38, Q01–Q09 and E13–E15. The Python suite is **117 passed** locally
@@ -335,8 +335,8 @@ intergrowth21.com `grow_fetal-zs_hc_table.pdf`).
 | F12 | Unavailable plane check → not assessed | Pass |
 | F13 | Caveats: different patients (FOCUS, HC18, FETAL_PLANES_DB, UCI) and no CTR reference range | Pass |
 | F14 | Unknown CTG class / plane status / analysis type rejected | Pass |
-| F15 | Heart image: Routine; CTR ± SD reported as information only ("reference range not established") | Pass |
-| F16 | R3 not active: CTR 0.2 / 0.44 / 0.75 all keep the level (×3) | Pass |
+| F15 | Heart image: Routine; diameter CTR ± SD information only; area ratio 0.24 → "Heart size" unremarkable | Pass |
+| F16 | Diameter CTR 0.2 / 0.44 / 0.75 alone does not change the level (×3) | Pass |
 | F17 | R4: heart image without heart/thorax → Review recommended, no CTR reported | Pass |
 | F18 | R5: CTR low reliability → Review recommended | Pass |
 | F19 | Pathological CTG still escalates with a heart image (R1 before R5) | Pass |
@@ -344,7 +344,11 @@ intergrowth21.com `grow_fetal-zs_hc_table.pdf`).
 | F21 | Sections are Heart → Growth → Image quality, each with its own not-assessed list | Pass |
 | F22 | Drivers of equal level are ordered heart first | Pass |
 | F23 | Heart image without TTA lists the heart uncertainty as not assessed | Pass |
-| F24 | Nine rules documented; R3 marked NOT ACTIVE | Pass |
+| F24 | Nine rules documented; R3 cites ASE 2023 and 0.34 | Pass |
+| F25 | Area-ratio limit equals ASE 2023 (0.34) | Pass |
+| F26 | Area ratio 0.339 / 0.34 / 0.45 on a reliable measurement (×3) | Routine / Review (R3) / Review (R3) |
+| F27 | Area ratio 0.46 with TTA low reliability | only R5 (re-scan); area ratio "not classified" |
+| F28 | Area ratio 0.40 without TTA; area ratio missing | R3 "uncertainty not checked"; "not assessed" |
 
 ## Fetal heart test cases (`tests/test_focus.py`, `tests/test_heart.py`)
 
@@ -403,7 +407,7 @@ samples (FOCUS test 008 and 044, HC18 794, a FETAL_PLANES_DB test femur) and HC1
 |---|---|---|
 | E01 | Landing: heart-first rebrand, four-chamber hero replay, pipeline, disclaimer, "Model ready" | Pass |
 | E02 | Ultrasound workstation: empty state, Detect/Heart/Head choice, 5 dataset sample images | Pass |
-| E03 | FOCUS test 008 → route badge HEART; CTR 0.461 ± 0.005 vs reference 0.435 (asserted within 0.05); reliability OK; "reference range not established" | Pass |
+| E03 | FOCUS test 008 → route badge HEART; CTR 0.461 ± 0.005 vs reference 0.435 (asserted within 0.05); reliability OK; reference note cites ASE 2023 (needs a rerun of `scripts/ui_e2e.py`) | Pass (Brief 3 run) |
 | E04 | Heart viewport switches to the TTA uncertainty map | Pass |
 | E05 | Print report for the heart result (heart section, CTR) renders (screenshot + PDF) | Pass |
 | E06 | Dark console theme by default; light theme toggles and back | Pass |

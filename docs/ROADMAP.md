@@ -32,7 +32,8 @@
 | **3. Fetal health summary**, heart first, rules R1–R9 | Done (PR #20) | `ml/fusion.py`, F01–F24, ADR-0011 |
 | **4. Website** rebrand "Fetal Heart & Health Screening", heart-first flow, dataset samples, CTG as one recording | Done (PR #21, #22) | E01–E24, `docs/screenshots/ui_heart_result.png` |
 | **5. Docs, paper figures and tables, handoff** | Done | `docs/paper_figures/`, `docs/paper_tables.md`, `docs/HANDOFF.md` |
-| Abnormal-CTR flag (rule R3) | **Cut**: no accessible primary source gives a reference range for this ratio | R3 documented, not active |
+| Heart-size flag (rule R3) | Brief 3: cut (no range found). **Brief 4 (#30): active on the area ratio**, ASE 2023 normal < 0.34; diameter ratio stays information only | `ml/fusion.py`, F25-F28, MODEL_CARD |
+| Congenital heart disease detection from images | **Phase 2**: needs labelled hospital data and clinical validation; no public labelled fetal CHD image dataset | MODEL_CARD (heart size reference) |
 | Second heart dataset / four-chamber-specific view check (e.g. first-trimester heart views) | **Moved to Phase 2**: no verified download and licence; FETAL_PLANES_DB has no cardiac-view labels | ADR-0010 |
 
 ## Phase 2 (remaining 30 %)
@@ -53,7 +54,9 @@
 7. **Persistence and security.** PostgreSQL history of analyses, JWT authentication, audit log.
 8. **Deployment.** Cloud deployment of the Docker Compose stack (GPU image optional).
 9. **Usability study** with clinicians (task-based evaluation of the UI and report).
-10. **Heart, next steps.** Find or collect a cited CTR reference range and activate rule R3 with a unit test;
+10. **Heart, next steps.** Congenital heart disease detection (hospital data + clinical validation); a
+    gestational-age-matched diameter-CTR reference (e.g. Sirilert et al. 2019) once GA is captured with the image
+    and the measurement method is confirmed; sensitivity of the area-ratio flag on confirmed cardiomegaly cases;
     add a four-chamber-specific view check (needs cardiac-view labels); multi-seed / 10-run training to compare
     fairly with the published FOCUS baseline; investigate the +0.027 CTR bias seen on test (not on validation);
     end-diastole frame selection from cine loops.

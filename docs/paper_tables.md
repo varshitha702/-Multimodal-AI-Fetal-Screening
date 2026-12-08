@@ -108,7 +108,7 @@ patients, so the combined level cannot be calibrated.
 |---|---|---|
 | R1 | Heart | CTG fetal heart-rate class Pathological -> Urgent review (a pathological CTG always escalates) |
 | R2 | Heart | CTG fetal heart-rate class Suspect -> Review recommended |
-| R3 | Heart | CTR outside a cited reference range -> Review recommended. NOT ACTIVE: no reference range is established for this ratio, so the CTR is reported for information only |
+| R3 | Heart | Cardiothoracic area ratio ≥ 0.34 on a reliable measurement (ASE 2023: normal < 0.34) -> Review recommended; diameter ratio information only |
 | R4 | Heart | heart image but heart or thorax not found (no CTR) -> Review recommended (re-acquire) |
 | R5 | Heart | CTR flagged low reliability by TTA -> Review recommended (re-scan) |
 | R6 | Growth | HC below the 3rd or above the 97th INTERGROWTH-21st centile (\|z\| > 1.88) -> Review recommended |

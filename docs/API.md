@@ -56,7 +56,7 @@ Real result for FOCUS test image `testing/images/050.png` (abridged; local GPU s
   "heart": { "ctr": 0.4468, "ctr_source": "tta_mean", "ctr_single_pass": 0.4186, "ctar": 0.205,
              "uncertainty": { "n_passes": 8, "ctr_sd": 0.0372, "low_reliability": true, "...": "..." },
              "flags": ["Low reliability, re-scan recommended: CTR varies across 8 augmented passes (SD 0.037 > 0.027)."],
-             "reference_range": "Reference range not established in this prototype: ...", "...": "..." },
+             "reference_range": "Diameter ratio: no gestational-age-matched reference applied ... Area ratio: ASE 2023 ... normal < 0.34 ...", "...": "..." },
   "head": null }
 ```
 
@@ -70,7 +70,7 @@ re-acquire").
 `multipart/form-data`: `file`, `uncertainty` (default `true`). Assumes a four-chamber view (no routing).
 Response: `heart_detected`, `thorax_detected`, `ctr` (primary: TTA mean when uncertainty ran, because it had the
 lower validation MAE; otherwise the single pass), `ctr_single_pass`, `ctr_source`, `ctar`, `ctr_definition`,
-`reference_range` ("not established in this prototype"), `cardiac_ellipse` / `thorax_ellipse` (px),
+`reference_range` (diameter ratio information only; area ratio vs ASE 2023, normal < 0.34; CHD detection Phase-2), `cardiac_ellipse` / `thorax_ellipse` (px),
 `heart_inside_thorax`, `mean_confidence`, `flags`, `uncertainty` (8 passes: `ctr_mean`, `ctr_sd`, `ctr_passes`,
 `disagreement_fraction`, `low_reliability`, `reasons`, validation `thresholds`), `uncertainty_png_base64`,
 `overlay_png_base64` (heart red, thorax green, fitted ellipses), `inference_ms`, `model_version`, `disclaimer`.
@@ -259,7 +259,7 @@ curl -X POST http://localhost:8000/api/v1/health-summary -H "Content-Type: appli
     { "input": "Heart measurement reliability", "finding": "CTR varies across augmented passes; re-scan", "level": "Review recommended", "rule": "R5", "section": "Heart" } ],
   "unremarkable": [ { "input": "Ultrasound view", "finding": "Heart (thorax / four-chamber) view recognised", "level": "Routine", "rule": "R9", "section": "Image quality" } ],
   "not_assessed": ["HC centile (needs a head image with HC in mm and gestational age)"],
-  "informational": ["Cardiothoracic ratio 0.447 ± 0.037, area ratio 0.205: reference range not established, so not classified (R3 not active)"],
+  "informational": ["Cardiothoracic diameter ratio 0.447 ± 0.037: no gestational-age-matched reference applied, so not classified"],
   "sections": [ { "name": "Heart", "findings": ["..."], "informational": ["..."], "not_assessed": [] },
                 { "name": "Growth", "findings": [], "informational": [], "not_assessed": ["HC centile (...)"] },
                 { "name": "Image quality", "findings": ["..."], "informational": [], "not_assessed": [] } ],

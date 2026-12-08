@@ -195,8 +195,8 @@ thoracic ellipse" (citing EllipseNet, Chen et al., MICCAI 2021). The official to
 b_thoracic` straight from the 4th column. We implement the stated definition, the **minor-axis ratio**, so it is
 independent of how an ellipse is parameterised (needed for ellipses fitted to predictions), and keep the toolkit
 value as `ctr_official`; the two differ in 37 of 300 images (mean absolute difference over all 300: 0.005). We also report the
-**area ratio** CTAR (heart ellipse area / thorax ellipse area). No reference range for these ratios was found in
-an accessible primary source, so the prototype reports values only ("reference range not established").
+**area ratio** CTAR (heart ellipse area / thorax ellipse area). Brief 4 (#30): the area ratio is checked against
+the ASE 2023 limit (normal < 0.34; MODEL_CARD, heart size reference); the diameter ratio is reported only.
 
 ## Split (`python -m ml.focus` → `data/splits/focus_split.csv`, committed)
 
