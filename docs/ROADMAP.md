@@ -51,7 +51,8 @@
 5. **Gestational-age estimation from HC** (the reverse direction; HC-for-GA centiles are already done).
    Only with an equation taken from its cited source and unit-tested against that source's published values.
 6. **Optimisation.** ONNX export, TensorRT / ONNX Runtime inference, CPU-only deployment profile.
-7. **Persistence and security.** PostgreSQL history of analyses, JWT authentication, audit log.
+7. **Persistence and security.** PostgreSQL with migrations instead of the SQLite prototype database, a real
+   identity provider instead of the demo login (Brief 4 #34/#35), audit log of who acknowledged / resolved each alert.
 8. **Deployment.** Cloud deployment of the Docker Compose stack (GPU image optional).
 9. **Usability study** with clinicians (task-based evaluation of the UI and report).
 10. **Heart, next steps.** Congenital heart disease detection (hospital data + clinical validation); a
@@ -61,3 +62,8 @@
     fairly with the published FOCUS baseline; investigate the +0.027 CTR bias seen on test (not on validation);
     end-diastole frame selection from cine loops.
 
+11. **Pregnancy monitor, next steps (Brief 4).** Appointment scheduling, so the parent view can list upcoming
+    check-ups (today it says "keep your next appointment as planned"; there is no schedule data); SMS / e-mail
+    notifications (alerts are in-app only); ultrasound re-dating of the gestational age; storing the analysed images
+    with the visit; a reassuring parent sentence per module ("the heart-rate tracing looked normal") only once the
+    module's normal result is clinically validated: today an absent alert is never shown as "normal".

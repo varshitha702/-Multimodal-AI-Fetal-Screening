@@ -167,6 +167,10 @@ model is optional at runtime (the endpoint that needs a missing one returns 503)
 | | |
 |---|---|
 | Landing page (four-chamber replay) | ![](docs/screenshots/ui_landing.png) |
+| Pregnancy monitor: doctor dashboard by alert level | ![](docs/screenshots/ui_pregnancy_dashboard.png) |
+| Patient timeline (gestational weeks, cited bands) | ![](docs/screenshots/ui_pregnancy_timeline.png) |
+| New visit, heart first: CTG trace → FIGO 2015 | ![](docs/screenshots/ui_pregnancy_visit_ctg.png) |
+| Parent view (plain language) | ![](docs/screenshots/ui_pregnancy_parent.png) |
 | Ultrasound: routed to HEART, CTR ± SD | ![](docs/screenshots/ui_heart_result.png) |
 | Ultrasound: RE-ACQUIRE with "Analyse as heart / head" | ![](docs/screenshots/ui_route_reacquire.png) |
 | Ultrasound: routed to HEAD, HC ± SD and centile | ![](docs/screenshots/ui_results_centile.png) |

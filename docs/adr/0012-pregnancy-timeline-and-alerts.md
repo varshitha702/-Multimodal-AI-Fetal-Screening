@@ -60,3 +60,13 @@ Each demo shows one scenario: routine (no alert), pathological labour trace (Urg
   alone, so an unaddressed alert is never closed by a later, unrelated visit.
 * **One result per module per visit**: a new upload replaces the previous one (a repeated scan is a new upload).
 * **Demo login**: HMAC-signed role token, no passwords; the existing single-analysis endpoints stay token-free.
+
+## Addendum (8 Dec 2026, #35): website
+
+* The parent view shows the parent texts of active alerts only. With no alert it says that no follow-up was asked
+  for, never "normal": the modules are not clinically validated, and an absent alert is not a normal result. The
+  issue's example sentence ("baby's heart rate looked normal this visit") is therefore not used (ROADMAP item 11).
+* Demo patient names carry the doctor's scenario after ":" ("Demo D: falling heart rate and small head"); the parent
+  view shows only the part before it, so no finding reaches the parent through the name.
+* The dashboard ranks by **open** alerts; an acknowledged alert stays active (listed, resolvable) but no longer
+  raises the patient's rank, because the doctor has seen it.
