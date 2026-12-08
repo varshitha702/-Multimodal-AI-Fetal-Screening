@@ -1,4 +1,4 @@
-# Model cards: FHR analysis (FIGO 2015), acidaemia (cut), fetal heart (CTR), HC18 U-Net, standard-plane gate, TTA uncertainty and CTG
+# Model cards: FHR analysis (FIGO 2015), acidaemia (cut), FHR from a recording, fetal heart (CTR), HC18 U-Net, standard-plane gate, TTA uncertainty and CTG
 
 # Model card: fetal heart rate analysis from a raw CTG trace (FIGO 2015; Brief 4, M1a)
 
@@ -140,6 +140,72 @@ may carry the same leakage; we did not check them.
 * Signal loss is shown to the user as a trace-quality warning (M1a already reports it), never as a risk score.
 * For the paper this is a useful negative result: on CTU-UHB, a naive pipeline reaches a respectable-looking
   AUC 0.73 that comes from delivery mode and signal quality.
+
+
+# Model card: fetal heart rate from a recording (Brief 4, M2)
+
+Owner: Yashwanth Gowda M N. Code: `ml/heartbeat.py`, `ml/evaluate_heartbeat.py`. Tests M01-M10.
+**Academic research prototype, not a medical device.**
+
+| Input | Label | Why |
+|---|---|---|
+| Abdominal ECG (4 leads) | **validated on public held-out recordings (research)** | 17 held-out records with expert-verified fetal R peaks |
+| Heart sounds (stethoscope PCG) | **experimental** | reference is a 10-s CTG average with assumed alignment; estimates in fewer than half of the windows |
+
+## Method (signal processing, no training)
+
+One FHR value per 10-s window, from the autocorrelation of an envelope: the shortest lag in the 80-220 bpm band
+whose peak is within 90 % of the highest (the fundamental), with the peak height as quality; windows with quality
+< 0.4 get no estimate. Abdominal ECG: 5-45 Hz band-pass, maternal R peaks found on the combined leads, a running
+median maternal beat (20 beats, -0.25 to +0.45 s) subtracted around each, 10-40 Hz fetal-QRS band envelope, best
+lead per window. PCG: 80-400 Hz band-pass envelope. All parameters are engineering choices made on the development
+records only (`HeartbeatConfig`), not clinical thresholds.
+
+## Data and design
+
+* Development (parameters chosen here only): the five adfecgdb records (= Matonia B2 01, 02, 07, 10, 11) and the
+  odd-numbered SUFHSDB subjects (54 records).
+* Held-out: Matonia B2 labour 03, 04, 05, 06, 08, 09, 12 (direct scalp-ECG R peaks); Matonia B1 pregnancy 01-10,
+  32-42 weeks (beats flagged as expert verified only; weaker reference, DATASET Part 11); even-numbered SUFHSDB
+  subjects (50 records).
+* Reference per window: 60 / mean RR of the reference beats in the window (needs ≥ 80 % of the window covered and
+  every interval within 50-240 bpm); SUFHSDB: the spreadsheet's 10-s CTG average.
+
+## Results (`python -m ml.evaluate_heartbeat`, `outputs/heartbeat_metrics.json`)
+
+| Set | Records | Windows with reference | Coverage | MAE (bpm) | Within ± 5 bpm | Bias (95 % limits of agreement) | Record MAE median (max) |
+|---|---|---|---|---|---|---|---|
+| ECG development | 5 | 147 | 99.3 % | 0.55 | 97.9 % | +0.3 (-2.5 to +3.1) | 0.42 (1.1) |
+| **ECG held-out, labour** | 7 | 207 | 92.8 % | **1.18** | **96.9 %** | +0.0 (-14.2 to +14.2) | 0.22 (10.5) |
+| **ECG held-out, pregnancy** | 10 | 1,174 | 90.6 % | **2.95** | **94.5 %** | -2.3 (-26.4 to +21.8) | 0.85 (32.5) |
+| PCG development | 54 | 337 | 57.3 % | 4.39 | 78.8 % | +0.7 (-19.2 to +20.6) | 3.31 (84.8) |
+| **PCG held-out** | 50 | 307 | **46.3 %** | **5.28** | **76.1 %** | +1.4 (-24.3 to +27.1) | 2.86 (52.8) |
+
+MAE and ± 5 bpm are over windows that have an estimate; coverage is the share of referenced windows that get one.
+Bland-Altman: `docs/paper_figures/heartbeat_bland_altman.png`. SUFHSDB alignment check (held-out): MAE 5.28 bpm
+with the reference as assumed vs 5.91 / 7.04 bpm shifted by -1 / +1 window, which supports windows counted from the
+start of the recording.
+
+## Honest history: one bug found after the first held-out run
+
+The first version took the **longest** near-maximal autocorrelation lag, which halves the rate of a regular beat
+(a pulse train has equal peaks at 1×, 2×, ... the period). The synthetic test M03 at 165 bpm exposed it (estimate
+82.5) after the held-out sets had been run once. The fix (shortest lag) is the textbook choice and was re-checked
+on the development records only (no parameter changed). First-run held-out numbers, kept in
+`outputs/heartbeat_metrics_v1_before_octave_fix.json`: labour MAE 2.45 bpm / 95.3 % within ± 5; pregnancy 5.85 bpm
+/ 91.0 %; PCG 5.30 bpm / 76.8 %. The held-out sets have therefore been seen twice.
+
+## Failure modes and limits
+
+* **Maternal residue:** pregnancy record B1-08 locks onto ~94 bpm (maternal 82 bpm, fetal 146 bpm; record MAE 32.5)
+  and labour record B2-03 (FHR ~157) is estimated in only 54 % of windows with MAE 10.5. The quality value does not
+  catch these, so a single wrong record can look confident.
+* PCG gives an estimate in under half the windows and its reference is a CTG average whose alignment is our reading
+  (supported above, not documented); the ECG reference is beat-level.
+* 10-s averages only: no beat-to-beat output, so no variability or deceleration analysis from these recordings
+  (that remains M1 on a CTG trace).
+* Few recordings (17 ECG test records, all from one Polish centre and device; SUFHSDB from one Iranian centre).
+  No Doppler audio: no public dataset with a numeric reference was found (DATASET Parts 9 and 11).
 
 
 # Model card: fetal heart (heart and thorax segmentation, cardiothoracic ratio)
