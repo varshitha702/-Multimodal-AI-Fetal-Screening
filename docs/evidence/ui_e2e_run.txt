@@ -1,6 +1,6 @@
 E01 PASS  landing: heart-first rebrand, four-chamber hero replay, pipeline, disclaimer, 'Model ready'
 E02 PASS  ultrasound workstation: empty state, Detect/Heart/Head choice, 5 dataset sample images
-E03 PASS  FOCUS test 008: routed to HEART, CTR 0.461 Â± 0.005 vs reference 0.435, reliability OK, reference range 'not established'
+E03 PASS  FOCUS test 008: routed to HEART, CTR 0.461 ± 0.005 vs reference 0.435, reliability OK, reference note cites ASE 2023 (area ratio < 0.34)
 E04 PASS  heart viewport switches to the TTA uncertainty map
 E05 PASS  print report for the heart result renders (screenshot + PDF)
 E06 PASS  dark console theme by default; light theme toggles and back
@@ -12,7 +12,7 @@ E11 PASS  evidence locker: live heart, routing, head, plane-gate and CTG metrics
 E12 PASS  mobile (390 px): landing and heart results render, no horizontal scroll
 E13 PASS  GA outside 14-40 weeks rejected in the form (button disabled)
 E14 PASS  544_HC.png with GA 20+0: routed to HEAD, plane check PASS, centile 42nd and chart
-E15 PASS  544_HC.png: HC shown as HC Â± TTA SD (170.9 Â± 1.6mm), reliability OK
+E15 PASS  544_HC.png: HC shown as HC ± TTA SD (170.9 ± 1.6mm), reliability OK
 E16 PASS  head viewport switches to the TTA uncertainty map
 E17 PASS  summary from a head image alone: Routine; heart rate and heart ultrasound listed as not assessed
 E18 PASS  CTG page: one-recording explainer, 6 neutral samples (no labels on the buttons); Sample B -> NORMAL, doctors' label revealed only after classifying; summary Routine, heart rate assessed

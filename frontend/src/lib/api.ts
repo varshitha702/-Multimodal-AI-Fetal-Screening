@@ -224,7 +224,7 @@ async function parse<T>(res: Response): Promise<T> {
   throw new ApiError(message, res.status, code);
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });

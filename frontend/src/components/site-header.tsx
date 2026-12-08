@@ -6,11 +6,13 @@ import { usePathname } from "next/navigation";
 import { ApiStatus } from "@/components/api-status";
 import { LogoMark, Wordmark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useAuth } from "@/lib/auth";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 export const NAV = [
   { href: "/", label: "Overview", code: "00" },
+  { href: "/patients", label: "Patients", code: "P" },
   { href: "/scan", label: "Ultrasound", code: "01" },
   { href: "/ctg", label: "Heart rate", code: "02" },
   { href: "/report", label: "Health summary", code: "03" },
@@ -53,8 +55,27 @@ function SessionTray() {
   );
 }
 
+/** Demo role chip: log in / who is logged in / log out. */
+function RoleChip() {
+  const { user, ready, logout } = useAuth();
+  if (!ready) return null;
+  if (!user)
+    return (
+      <Link href="/login" className="rounded-full border px-3 py-1 text-xs text-muted-foreground hover:text-foreground" data-testid="login-link">
+        Log in
+      </Link>
+    );
+  return (
+    <span className="flex items-center gap-2 rounded-full border px-3 py-1 text-xs" data-testid="role-chip">
+      <span className="font-mono uppercase tracking-wider text-primary">{user.role}</span>
+      <Link href="/login" onClick={logout} className="text-muted-foreground hover:text-foreground">Log out</Link>
+    </span>
+  );
+}
+
 export function SiteHeader() {
   const pathname = usePathname();
+  const pregnancy = ["/patients", "/parent", "/login"].some((p) => pathname.startsWith(p));
   return (
     <header className="sticky top-0 z-40 border-b bg-background/75 backdrop-blur-xl print:hidden">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4">
@@ -85,7 +106,9 @@ export function SiteHeader() {
           })}
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <SessionTray />
+          {/* one chip at a time keeps the nav readable: the analysis session on the workspace pages, the demo role
+              on the pregnancy monitor */}
+          {pregnancy ? <RoleChip /> : <SessionTray />}
           <ApiStatus />
           <ThemeToggle />
         </div>

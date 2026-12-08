@@ -421,5 +421,8 @@ def parent_view(patient_id: int, user: Annotated[DemoUser, Depends(current_user)
                           checks=[PARENT_WHAT[r.module] for r in sorted(v.results,
                                                                        key=lambda r: MODULE_ORDER.index(r.module))])
               for v in sorted_visits(p)]
-    return ParentView(display_name=p.display_name, ga_label_today=None if g is None else ga_label(g), edd=p.edd,
+    # Demo names carry the doctor's scenario after ":" (e.g. "Demo D: falling heart rate ..."): a finding, so the
+    # parent sees only the part before it.
+    name = p.display_name.split(":")[0].strip() if p.is_demo else p.display_name
+    return ParentView(display_name=name, ga_label_today=None if g is None else ga_label(g), edd=p.edd,
                       trimester=None if g is None else trimester(g), messages=msgs, visits=visits, note=PARENT_NOTE)

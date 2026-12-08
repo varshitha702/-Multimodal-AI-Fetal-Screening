@@ -26,9 +26,10 @@ Raw logs: `docs/evidence/pytest_run.txt`, `docs/evidence/frontend_smoke_run.txt`
 | Pregnancy alert engine (L01–L16) | pytest | 27 (L01 ×3, L04 ×4, L08 ×2, L10 ×4, L12 ×3) | 27 | 0 | 0 |
 | Pregnancy database + demo seed (W01–W07) | pytest | 7 | 7 | 0 | 0 |
 | Pregnancy API (T62–T77) | pytest + FastAPI TestClient, synthetic recordings | 16 | 16 | 0 | 0 |
-| Frontend smoke (S1–S3) | `node --test` against `next start` | 3 | 3 | 0 | 0 |
+| Frontend smoke (S1–S4) | `node --test` against `next start` | 4 | 4 | 0 | 0 |
 | End-to-end UI (E01–E24) | Playwright + Chrome, live backend and GPU models | 24 | 24 | 0 | 0 |
-| **Total** | | **412** | **412** | **0** | **0** |
+| End-to-end pregnancy monitor (E25–E36) | Playwright + Chrome, production build, live backend, demo data | 12 | 12 | 0 | 0 |
+| **Total** | | **425** | **425** | **0** | **0** |
 
 Feature A (standard-plane gate) added T26–T32, P01–P13 and the plane steps in E03, E04, E12 and E13;
 Feature B (TTA uncertainty) added T33–T38, Q01–Q09 and E13–E15. The Python suite is **117 passed** locally
@@ -473,6 +474,7 @@ intergrowth21.com `grow_fetal-zs_hc_table.pdf`).
 | S1 | Landing page renders the heart-first pitch ("Fetal Heart & Health Screening"), the four-chamber hero, "What we do not claim" and the disclaimer | Pass |
 | S2 | `/scan`, `/ctg`, `/report`, `/evidence` render with their heart-first titles; `/scan` shows the Detect/Heart/Head choice and the pixel-spacing input for head images | Pass |
 | S3 | Old `/model` link redirects (307) to `/evidence`; unknown route returns 404 | Pass |
+| S4 | `/login`, `/patients`, `/patients/1`, `/patients/1/visit/1`, `/parent/1` render with the disclaimer; the sample CTG and abdominal-ECG files are served | Pass |
 
 ## End-to-end UI check (`scripts/ui_e2e.py`)
 
@@ -486,7 +488,7 @@ samples (FOCUS test 008 and 044, HC18 794, a FETAL_PLANES_DB test femur) and HC1
 |---|---|---|
 | E01 | Landing: heart-first rebrand, four-chamber hero replay, pipeline, disclaimer, "Model ready" | Pass |
 | E02 | Ultrasound workstation: empty state, Detect/Heart/Head choice, 5 dataset sample images | Pass |
-| E03 | FOCUS test 008 → route badge HEART; CTR 0.461 ± 0.005 vs reference 0.435 (asserted within 0.05); reliability OK; reference note cites ASE 2023 (needs a rerun of `scripts/ui_e2e.py`) | Pass (Brief 3 run) |
+| E03 | FOCUS test 008 → route badge HEART; CTR 0.461 ± 0.005 vs reference 0.435 (asserted within 0.05); reliability OK; reference note cites ASE 2023 (area ratio < 0.34) | Pass (rerun 8 Dec 2026) |
 | E04 | Heart viewport switches to the TTA uncertainty map | Pass |
 | E05 | Print report for the heart result (heart section, CTR) renders (screenshot + PDF) | Pass |
 | E06 | Dark console theme by default; light theme toggles and back | Pass |
@@ -508,6 +510,28 @@ samples (FOCUS test 008 and 044, HC18 794, a FETAL_PLANES_DB test femur) and HC1
 | E22 | `794_HC.png` → head route, reliability "Low: re-scan" | Pass |
 | E23 | Femur image → route RE-ACQUIRE ("fetal femur"); forcing heart reports no CTR (never a made-up value) | Pass |
 | E24 | Swagger UI lists `/analyze`, `/heart/predict` and the other endpoints | Pass |
+
+### Pregnancy monitor (`scripts/ui_e2e_pregnancy.py`, run 8 Dec 2026, log `docs/evidence/ui_e2e_pregnancy_run.txt`)
+
+Doctor dashboard → patient timeline → new visit (heart first) → alert → parent view, on the production build with the
+live backend and models. The demo data are re-seeded before and after the run. The sample files are cut from public
+data by `scripts/make_web_samples.py` (`frontend/public/samples/ATTRIBUTION.md`). The full run of
+`scripts/ui_e2e.py` (E01–E24) was repeated the same day and passed (`docs/evidence/ui_e2e_run.txt`).
+
+| ID | Case | Result |
+|---|---|---|
+| E25 | `/patients` without login → `/login` (demo roles, "not real authentication"); doctor login → dashboard, role chip | Pass |
+| E26 | Dashboard order B (Urgent), C, D (Review), A (no open alert); "Demo data" tags; active-alerts panel with patient names | Pass |
+| E27 | Demo D timeline: FHR, area ratio, CTR, HC centile and maternal panels with cited bands (FIGO 2015, ASE 2023, INTERGROWTH-21st); A6 trend and A9 alerts; table view | Pass |
+| E28 | New visit, step 1: sample CTU-UHB 1007 → FIGO pathological; FHR plot with baseline and 110–160 band; reasons; not assessed | Pass |
+| E29 | Step 2: sample Matonia B1-05 abdominal ECG (60 s) → FHR 143 bpm (asserted 110–160) | Pass |
+| E30 | Step 3: FOCUS test 008, automatic routing, uncertainty on → heart; area ratio and CTR stored; routing message | Pass |
+| E31 | Step 4: maternal vitals example → high risk with three explaining factors | Pass |
+| E32 | Step 5 (head last): HC18 544, pixel spacing auto-filled → HC stored with the visit's GA | Pass |
+| E33 | Visit summary: Urgent A1 first, Review A10; acknowledge A1 → "acknowledged" | Pass |
+| E34 | Timeline gains today's two FHR points; dashboard lists the acknowledged A1 under Demo D, ranked by its open Review alerts | Pass |
+| E35 | Parent login (pregnancy number): plain messages, name without the doctor's scenario label, no "pathological / FIGO / bpm / centile / ratio / high risk / falling / small head", disclaimer; another pregnancy refused | Pass |
+| E36 | Mobile 390 px: login and dashboard | Pass |
 
 The Phase-1 E01–E12 (before the plane gate) also passed against the **Docker Compose** stack:
 `docs/evidence/ui_e2e_docker_run.txt`.

@@ -45,6 +45,14 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   every upload (new → open, replaced result → resolved, a doctor's acknowledge / resolve kept), alerts list /
   acknowledge / resolve, timeline series with FIGO / ASE / INTERGROWTH bands, plain-language parent view. Existing
   endpoints unchanged and token-free. `docs/API.md`; tests T62-T77.
+- **M6d pregnancy website (#35):** demo login (doctor / parent), doctor dashboard (pregnancies by open alert level,
+  active alerts with acknowledge / resolve, new pregnancy), patient page (timeline small multiples on one
+  gestational-age axis with cited bands and a table view, alerts, visits, alert history, print), new-visit flow heart
+  first (CTG trace with FHR plot and FIGO baseline → heartbeat recording → heart ultrasound with routing override and
+  uncertainty toggle → maternal vitals → head last → summary), parent view (plain language, no numbers, the demo
+  scenario label cut from the name). Sample recordings from CTU-UHB and Matonia 2020 (`scripts/make_web_samples.py`).
+  Smoke S4; E2E E25-E36 (`scripts/ui_e2e_pregnancy.py`); `scripts/ui_e2e.py` E01-E24 rerun (E03 now cites ASE 2023).
+  Paper figure `docs/paper_figures/pregnancy_timeline.png`.
 
 ### Removed
 - **M1b acidaemia model (#28): evaluated, then cut from the product.** pH ≤ 7.05 on CTU-UHB, patient-level
