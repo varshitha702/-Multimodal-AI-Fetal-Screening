@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite:///{(REPO_ROOT / 'data' / 'carmentaai.db').as_posix()}"
     # Maternal risk model (M4); the maternal endpoint returns 503 if it is missing.
     maternal_model_path: Path = REPO_ROOT / "outputs" / "maternal_xgb.json"
+    # Demo login (Brief 4, M6c): signs the role token. NOT real authentication; set your own value in .env.
+    demo_token_secret: str = "carmentaai-demo-only-not-a-secret"
+    demo_token_hours: float = 12.0
+    # Recordings (CTG trace CSV, heartbeat CSV / WAV) may be larger than images.
+    max_recording_mb: float = 50.0
     device: str | None = Field(default=None, description="'cuda', 'cpu' or None for automatic")
     max_upload_mb: float = 10.0
     min_image_side: int = 64
@@ -38,6 +43,10 @@ class Settings(BaseSettings):
     @property
     def max_upload_bytes(self) -> int:
         return int(self.max_upload_mb * 1024 * 1024)
+
+    @property
+    def max_recording_bytes(self) -> int:
+        return int(self.max_recording_mb * 1024 * 1024)
 
 
 @lru_cache
