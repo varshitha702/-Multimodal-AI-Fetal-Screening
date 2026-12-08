@@ -19,6 +19,26 @@ Base URL (local): `http://localhost:8000`. Interactive docs: `/docs` (Swagger UI
 | POST | `/api/v1/health-summary` | **Fetal health summary**, heart first (Heart → Growth → Image quality): Routine / Review recommended / Urgent review. `/screening/summary` is an alias |
 | GET | `/api/v1/reference/hc-centiles` | INTERGROWTH-21st HC centile curves (3rd/10th/50th/90th/97th), 14–40 weeks |
 
+**Pregnancy tool** (Brief 4; [details below](#pregnancy-tool-brief-4-m6c)). Demo bearer token required; all except the
+parent view need the doctor role.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/v1/auth/demo-login` | Demo login as `doctor` or `parent` (+ `patient_id`) → signed token. **Not real authentication** |
+| GET | `/api/v1/auth/me` | Role (and patient) of the token |
+| GET / POST | `/api/v1/patients` | List pregnancies, most urgent first / create one from the LMP or EDD |
+| GET | `/api/v1/patients/{id}` | Patient, visits with results, active alerts, what the latest visit did not assess |
+| POST | `/api/v1/patients/{id}/visits` | New visit (GA computed from the LMP) |
+| GET | `/api/v1/visits/{id}` | One visit with its module results |
+| POST | `/api/v1/visits/{id}/ctg` | CTG trace CSV → M1 (FIGO 2015) |
+| POST | `/api/v1/visits/{id}/heartbeat` | Abdominal ECG CSV or heart-sound WAV → M2 (FHR per 10-s window) |
+| POST | `/api/v1/visits/{id}/ultrasound` | Image → the `/analyze` pipeline (heart first, head as one part) |
+| POST | `/api/v1/visits/{id}/maternal` | Maternal vitals (JSON) → M4 risk with top factors |
+| GET | `/api/v1/patients/{id}/timeline` | Series vs gestational age with reference bands |
+| GET | `/api/v1/alerts` | Alerts, most severe first (`status` = active / open / acknowledged / resolved / all; `patient_id`) |
+| POST | `/api/v1/alerts/{id}/acknowledge`, `/resolve` | Doctor acknowledges / resolves an alert |
+| GET | `/api/v1/patients/{id}/parent` | Parent view: dates, checks done, plain-language follow-ups, no numbers |
+
 ### GET /api/v1/health
 
 ```json
@@ -267,6 +287,85 @@ curl -X POST http://localhost:8000/api/v1/health-summary -H "Content-Type: appli
   "caveats": ["The heart (FOCUS), head (HC18, FETAL_PLANES_DB) and CTG (UCI Cardiotocography) models were trained on different patients; ...", "..."] }
 ```
 
+## Pregnancy tool (Brief 4, M6c)
+
+Rules: `ml/alerts.py` (A1-A10, ADR-0012). Storage: SQLite (`CARMENTAAI_DATABASE_URL`, default `data/carmentaai.db`,
+gitignored), created at startup. Demo data: `python -m backend.app.db.seed` (four fictional pregnancies built from
+public-dataset results, each marked `is_demo` with a note). **Do not enter real patient data.**
+
+### Demo login
+
+```http
+POST /api/v1/auth/demo-login
+{"role": "doctor"}                       # or {"role": "parent", "patient_id": 2}
+-> {"token": "eyJ...", "token_type": "bearer", "role": "doctor", "patient_id": null, "expires_at": 1796...}
+```
+
+Send `Authorization: Bearer <token>`. The token is base64url claims + HMAC-SHA256 (`CARMENTAAI_DEMO_TOKEN_SECRET`),
+valid `CARMENTAAI_DEMO_TOKEN_HOURS` (12). No passwords and no accounts: anyone can choose either role. It only
+selects the view; a parent token opens only its own patient's parent view (403 otherwise). Real identity and SMS /
+e-mail notifications are Phase-2; alerts are in-app only.
+
+### Patients and visits
+
+* `POST /patients` `{"display_name": "...", "lmp": "2026-04-01"}` or with `"edd"`; EDD = LMP + 280 days; both may be
+  given if they agree within a day. 422 for neither, disagreeing dates or a future LMP.
+* `GET /patients`: each with `ga_label_today` ("35+6"; `null` beyond 45 weeks), visit count, `open_alerts`,
+  `highest_open_level`. Order: highest open level (Urgent > Review > Re-scan > none), then number of open alerts,
+  then name.
+* `POST /patients/{id}/visits` `{"visit_date": "2026-12-08", "note": "..."}` (date defaults to today): GA in days from
+  the LMP; 422 before the LMP, beyond 45 weeks or in the future. Each visit lists `results` (heart first) and
+  `not_done` (never assumed normal).
+
+### Uploads (one result per module per visit; a new upload replaces the old one)
+
+Every upload returns `{"result": {...}, "evaluation": {"level", "alerts", "not_assessed"}, "disclaimer"}` and
+re-evaluates the alerts of that visit and of the latest visit:
+
+* a newly firing alert is stored **open**; a stored one keeps its status (a doctor's acknowledge or resolve is never
+  undone) and gets the new reason;
+* an open / acknowledged alert of that visit that no longer fires (the result was replaced) is **resolved**
+  automatically. Alerts of other visits are not touched.
+
+| Endpoint | Input (multipart unless noted) | Stored | Needs a model? |
+|---|---|---|---|
+| `/ctg` | `file`: CSV with `fhr` (bpm), optional `uc` and `time_s`; or headerless `fhr` / `time_s,fhr`. `fs_hz` if there is no time column (default 4 Hz). ≥ 10 min (FIGO baseline windows) | `figo_category`, `fhr_baseline_bpm`, `signal_loss_pct`; payload: reasons, not assessed, baseline per minute, counts | no (rules) |
+| `/heartbeat` | `kind=abdominal_ecg`: CSV, one column per channel (a `time`/`time_s` column is dropped), `fs_hz` required. `kind=pcg`: WAV (first channel, down-sampled to ~2 kHz as in the validation). ≥ 10 s | `fhr_bpm` (median of 10-s windows), `fhr_coverage`; payload: every window | no (signal processing) |
+| `/ultrasound` | as `/analyze` (`analysis`, `pixel_size_mm`, `uncertainty`); GA comes from the visit (head centile, 14-40 weeks) | heart: `ctr`, `ctar`, `low_reliability`; head: `hc_mm`, `hc_z`, `hc_centile`, `plane_ok` (`null` when the plane check is unavailable), `low_reliability`. Images are not stored | heart / head U-Net: 503 if missing. Not recognised → 422, nothing stored |
+| `/maternal` | JSON `{"Age", "SystolicBP", "DiastolicBP", "BS" (mmol/L), "BodyTemp" (°F), "HeartRate"}`; plausibility limits, diastolic < systolic | `maternal_risk`, `maternal_p_high`; payload: probabilities, top 3 factors (TreeSHAP from XGBoost), `outside_training_range` | M4: 503 if missing |
+
+Example (real public data, 8 Dec 2026): CTU-UHB record 1007 (whole trace, with UC) → pathological, baseline 140 bpm,
+Urgent A1; Matonia B1_Pregnancy_05 abdominal ECG (4 channels, 500 Hz) → 138.6 bpm, coverage 100 %; SUFHSDB `f1.wav`
+→ 151.0 bpm, coverage 67 %; FOCUS test image 001 (auto) → heart, CTR 0.458, area ratio 0.256.
+
+### Timeline
+
+`GET /patients/{id}/timeline` → `series`, heart first, each with `label`, `unit`, `reference`, `band` and `points`
+(`visit_date`, `ga_days`, `ga_weeks`, `value`, `module`, `flagged`):
+
+| `key` | Band | Reference |
+|---|---|---|
+| `fhr` | 110-160 bpm | FIGO 2015 4.1.1 (CTG baseline; a recording median is a short-recording estimate) |
+| `ctar` | < 0.34 | ASE 2023 Table 3 |
+| `ctr` | none | information only |
+| `hc_centile` | 3rd-97th | INTERGROWTH-21st (Papageorghiou et al. 2014) |
+| `maternal_p_high` | none (`flagged` = predicted high risk) | M4, context only |
+
+Measurements the alert rules treat as re-scans (recording coverage < 50 %, TTA low reliability, plane not confirmed)
+are left out of the series.
+
+### Alerts
+
+`GET /alerts?status=active` (default: open + acknowledged), sorted by level, then heart-first module order, then rule.
+`POST /alerts/{id}/acknowledge` (open → acknowledged; again = no change) and `/resolve` (→ resolved). 409 when the
+alert is already resolved, 404 when it does not exist.
+
+### Parent view
+
+`GET /patients/{id}/parent` (the parent's own token, or a doctor previewing): name, GA today, EDD, trimester, the
+visits with the checks done ("heart scan", "heartbeat recording", ...), and `messages`: the parent texts of the active
+alerts, most urgent first. No numbers, findings or diagnoses (tested against a list of banned words).
+
 ## Errors
 
 All errors share one format:
@@ -281,7 +380,13 @@ All errors share one format:
 | 413 | `file_too_large` | Upload larger than `CARMENTAAI_MAX_UPLOAD_MB` (default 10). Read in 1 MB chunks and rejected as soon as the limit is passed |
 | 415 | `unsupported_media_type` | Declared type is not `image/png` / `image/jpeg`, or the decoded format is not PNG/JPEG (e.g. a GIF renamed `.png`) |
 | 422 | `validation_error` | Missing `file`, `pixel_size_mm` not a number in (0, 1], `gestational_age_weeks` not in [14, 40], or `override_plane_check` / `uncertainty` not a boolean. `details` lists the field and reason |
-| 503 | `model_not_loaded` | Checkpoint missing or failed to load at startup (`/ctg/predict`: CTG model missing) |
+| 400 | `invalid_recording` | Pregnancy uploads: empty / non-numeric / malformed CSV or WAV, missing or out-of-range sample rate, CTG shorter than 10 min, recording shorter than one 10-s window |
+| 401 | `not_authenticated` | Pregnancy endpoints: no, malformed, wrongly signed or expired demo token |
+| 403 | `forbidden` | Parent token on a doctor endpoint, or on another patient's parent view |
+| 404 | `not_found` | Unknown patient, visit or alert |
+| 409 | `conflict` | Acknowledge / resolve an alert that is already resolved |
+| 422 | `unprocessable` | Pregnancy: dates refused (see above); ultrasound not recognised as heart or head (nothing stored) |
+| 503 | `model_not_loaded` | Checkpoint missing or failed to load at startup (`/ctg/predict`: CTG model missing; `/visits/{id}/maternal`: M4 missing; `/visits/{id}/ultrasound`: heart or head U-Net missing) |
 
 ## Configuration
 
@@ -292,6 +397,12 @@ Environment variables (or `.env`, see `.env.example`):
 | `CARMENTAAI_CHECKPOINT_PATH` | `outputs/hc18_unet_best.pth` |
 | `CARMENTAAI_PLANE_CHECKPOINT_PATH` | `outputs/plane_classifier_best.pth` (optional; gate `unavailable` without it) |
 | `CARMENTAAI_CTG_MODEL_PATH` | `outputs/ctg_xgb.json` (committed; CTG endpoints return 503 without it) |
+| `CARMENTAAI_HEART_CHECKPOINT_PATH` | `outputs/heart_unet_best.pth` (heart endpoints return 503 without it) |
+| `CARMENTAAI_MATERNAL_MODEL_PATH` | `outputs/maternal_xgb.json` (committed, with `maternal_model.json`; 503 without it) |
+| `CARMENTAAI_DATABASE_URL` | `sqlite:///<repo>/data/carmentaai.db` (gitignored) |
+| `CARMENTAAI_DEMO_TOKEN_SECRET` | a fixed demo value; set your own (the demo login is not real authentication) |
+| `CARMENTAAI_DEMO_TOKEN_HOURS` | `12` |
+| `CARMENTAAI_MAX_RECORDING_MB` | `50` (CTG / heartbeat uploads) |
 | `CARMENTAAI_DEVICE` | automatic (`cuda` if available) |
 | `CARMENTAAI_MAX_UPLOAD_MB` | `10` |
 | `CARMENTAAI_CORS_ORIGINS` | `["http://localhost:3000","http://127.0.0.1:3000"]` |

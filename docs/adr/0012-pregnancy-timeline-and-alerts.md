@@ -50,3 +50,13 @@ Each demo shows one scenario: routine (no alert), pathological labour trace (Urg
 * The trend rule and the recording rules are not clinical standards; changing them needs a new ADR.
 * No authentication provider and no real data: the API (#34) has a demo login only.
 * SQLite is enough for a prototype; PostgreSQL and migrations are Phase-2 (ROADMAP).
+
+## Addendum (8 Dec 2026, #34): API behaviour
+
+* **Alert sync after an upload** (`backend/app/db/alert_sync.py`): the visit that received the result (evaluated
+  on the visits up to it) and the latest visit are re-evaluated. New alerts are stored open; stored ones keep their
+  status (a doctor's acknowledge / resolve is never undone); an open or acknowledged alert of that visit whose
+  condition no longer holds (the result was replaced) is resolved automatically. Alerts of other visits are left
+  alone, so an unaddressed alert is never closed by a later, unrelated visit.
+* **One result per module per visit**: a new upload replaces the previous one (a repeated scan is a new upload).
+* **Demo login**: HMAC-signed role token, no passwords; the existing single-analysis endpoints stay token-free.

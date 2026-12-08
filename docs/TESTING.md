@@ -25,9 +25,10 @@ Raw logs: `docs/evidence/pytest_run.txt`, `docs/evidence/frontend_smoke_run.txt`
 | Gestational age (V01–V06) | pytest | 9 (V05 ×4) | 9 | 0 | 0 |
 | Pregnancy alert engine (L01–L16) | pytest | 27 (L01 ×3, L04 ×4, L08 ×2, L10 ×4, L12 ×3) | 27 | 0 | 0 |
 | Pregnancy database + demo seed (W01–W07) | pytest | 7 | 7 | 0 | 0 |
+| Pregnancy API (T62–T77) | pytest + FastAPI TestClient, synthetic recordings | 16 | 16 | 0 | 0 |
 | Frontend smoke (S1–S3) | `node --test` against `next start` | 3 | 3 | 0 | 0 |
 | End-to-end UI (E01–E24) | Playwright + Chrome, live backend and GPU models | 24 | 24 | 0 | 0 |
-| **Total** | | **396** | **396** | **0** | **0** |
+| **Total** | | **412** | **412** | **0** | **0** |
 
 Feature A (standard-plane gate) added T26–T32, P01–P13 and the plane steps in E03, E04, E12 and E13;
 Feature B (TTA uncertainty) added T33–T38, Q01–Q09 and E13–E15. The Python suite is **117 passed** locally
@@ -191,6 +192,31 @@ MODEL_CARD (M2).
 | W05 | Delete a patient | visits and alerts deleted |
 | W06 | Visit for a missing patient | `IntegrityError` (FK on) |
 | W07 | Demo D trend alert | from two recordings 7 days apart, says "design choice" |
+
+## Pregnancy API tests (`tests/backend/test_pregnancy_api.py`, run 8 Dec 2026: Python suite 385 passed)
+
+Synthetic recordings with a known answer (CTG at 140 / 95 bpm, abdominal ECG mixtures, heart-sound bursts) and the
+random-weight head U-Net, so no raw data or trained ultrasound weights are needed; the maternal model is the committed
+one. Each test has normal, boundary and negative inputs; model-missing cases return 503.
+
+| ID | What | Expected |
+|---|---|---|
+| T62 | Demo login doctor / parent; parent without or with an unknown patient; unknown role | tokens and `/auth/me`; 422 / 404 / 422 |
+| T63 | No token, malformed, wrong secret, expired (1 s after expiry vs 1 s before), parent on doctor endpoints | 401 ×3, `expired`, valid; 403; `/health` needs no token |
+| T64 | Patient from LMP / EDD; no date, empty name, dates 10 days apart, future LMP; dates 1 day apart | EDD = LMP + 280, GA "14+2"; 422 ×4; 201 |
+| T65 | Visit GA; on the LMP day; before LMP, future, pregnancy > 45 weeks; unknown patient / visit | 200 days = "28+4", 3rd trimester, 5 modules not done; GA 0; 422 ×3; 404 ×2 |
+| T66 | CTG 40 min at 140 bpm (with / without time column); 9.9 min; empty, text, 4 columns, binary; fs 0; unknown visit | normal, baseline 140 ± 2, no alert; 400 ("10 minutes") ×6; 404 |
+| T67 | CTG at 95 bpm, then replaced by 140 bpm | pathological → Urgent A1 open; then no alert, A1 resolved, one CTG result |
+| T68 | Abdominal ECG 140 bpm (4 channels, maternal 80 bpm); heart-sound WAV 150 bpm at 4 kHz | 140 ± 2, coverage ≥ 0.8, 80 ± 3 maternal beats; 150 ± 2, resampled to 2 kHz |
+| T69 | No fs; unknown kind; 5-s recording; not a WAV; non-numeric CSV | 400 / 422 / 400 / 400 / 400; nothing stored |
+| T70 | Recording at 100 bpm; then noise | Review A4 (< 110, FIGO 2015); then Re-scan A5 open and A4 resolved |
+| T71 | Ultrasound: heart model missing; auto without plane classifier; explicit head; GIF | 503; 422 "nothing stored"; head result stored without images, GA from the visit, plane `null`; 415 |
+| T72 | Maternal high-risk and low-risk vitals; heart rate 120 (above training max 90); diastolic ≥ systolic, temperature in °C, missing fields; unknown visit | high risk + A10, 3 top factors, probabilities sum to 1; low risk, no alert; flagged `HeartRate`; 422 ×3; 404 |
+| T73 | Maternal model missing | 503 `model_not_loaded`; CTG upload still works |
+| T74 | Seeded alerts: order; acknowledge twice; resolve twice; acknowledge resolved; unknown; bad filter | Urgent first, levels descending; acknowledged (idempotent); resolved, then 409 ×2; 404; 422 |
+| T75 | Seeded patient list | B (Urgent), C, D (Review, by name), A (none); all demo with note; detail level Urgent, 3 visits, disclaimer |
+| T76 | Seeded Demo D timeline | 5 series heart first; bands 110-160, < 0.34, 3-97; two FHR points ≥ 20 bpm apart; HC point flagged |
+| T77 | Parent view of Demo B with its own token; of Demo A; doctor preview of Demo A | plain messages (no banned words), Urgent first, checks listed, no alerts / results; 403; no messages |
 
 ## How to run
 
