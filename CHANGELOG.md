@@ -54,6 +54,16 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   Smoke S4; E2E E25-E36 (`scripts/ui_e2e_pregnancy.py`); `scripts/ui_e2e.py` E01-E24 rerun (E03 now cites ASE 2023).
   Paper figure `docs/paper_figures/pregnancy_timeline.png`.
 
+### Changed
+- **Website redesign, "the chart":** the whole site now looks like a paper fetal-monitoring chart instead of a generic
+  dark dashboard. Light chart paper with a millimetre grid is the default (dark = "night shift"); Fraunces display
+  serif, IBM Plex Sans/Mono, handwritten doctor's notes (Caveat); alert levels drawn as rubber stamps (icon + word,
+  never colour alone); square corners and hard offset shadows. The landing page tells the pregnancy as chapters
+  (week 12 mother, 20 anomaly scan, 32 recordings, 40 labour, every visit: the alert), each with its held-out
+  numbers, and opens on a real 20-minute CTU-UHB 1004 trace annotated with the `ml/figo.py` result for exactly that
+  window (`scripts/make_web_samples.py` → `frontend/src/lib/hero-trace.json`). Dashboard, patient, visit and parent
+  pages restyled. E2E updated (E06 light default; E26 handwritten tag); smoke port configurable (`SMOKE_PORT`).
+
 ### Removed
 - **M1b acidaemia model (#28): evaluated, then cut from the product.** pH ≤ 7.05 on CTU-UHB, patient-level
   stratified hold-out (138 test, 11 acidaemic), CV-selected XGBoost: test AUC 0.73 (0.57-0.89) vs FIGO category

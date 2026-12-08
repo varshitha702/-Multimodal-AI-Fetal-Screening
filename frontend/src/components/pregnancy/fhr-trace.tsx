@@ -44,7 +44,7 @@ export function FhrTrace({ perSecond, baselinePerMin }: { perSecond: number[]; b
   const step = minutes > 60 ? 20 : 10;
   return (
     <figure data-testid="fhr-trace">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Fetal heart-rate trace with the FIGO baseline">
+      <svg viewBox={`0 0 ${W} ${H}`} className="chart-paper h-auto w-full border-[1.5px] border-foreground/40" role="img" aria-label="Fetal heart-rate trace with the FIGO baseline">
         <rect x={PAD.l} width={W - PAD.l - PAD.r} y={y(160)} height={y(110) - y(160)} className="fill-primary/10" />
         {[60, 110, 160, 200].map((v) => (
           <g key={v}>
@@ -55,11 +55,11 @@ export function FhrTrace({ perSecond, baselinePerMin }: { perSecond: number[]; b
         {Array.from({ length: Math.floor(minutes / step) + 1 }, (_, i) => i * step).map((m) => (
           <text key={m} x={x(m)} y={H - 10} textAnchor="middle" className="fill-muted-foreground text-[10px]">{m}</text>
         ))}
-        <path d={d} className="fill-none stroke-muted-foreground" strokeWidth={1} />
+        <path d={d} className="fill-none stroke-foreground" strokeWidth={1.1} />
         <path d={base} className="fill-none stroke-primary" strokeWidth={2.5} />
       </svg>
       <figcaption className="mt-1 text-xs text-muted-foreground">
-        x: minutes, y: bpm. Grey: FHR (1-s means; gaps = signal loss). Teal: FIGO baseline per minute (API). Band: 110–160 bpm normal baseline (FIGO 2015, 4.1.1).
+        x: minutes, y: bpm. Ink: FHR (1-s means; gaps = signal loss). Blue: FIGO baseline per minute (API). Band: 110–160 bpm normal baseline (FIGO 2015, 4.1.1).
       </figcaption>
     </figure>
   );

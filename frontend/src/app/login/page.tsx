@@ -40,7 +40,9 @@ function LoginForm() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">
       <p className="readout">Pregnancy monitor</p>
-      <h1 className="mt-2 font-display text-3xl font-semibold">Log in</h1>
+      <h1 className="mt-2 font-display text-[clamp(2.8rem,7vw,5rem)] font-semibold leading-[0.9] tracking-tight">
+        Who is reading <span className="italic text-primary">the chart?</span>
+      </h1>
       <p className="mt-2 max-w-xl text-sm text-muted-foreground">
         Demo login: choose a role. There are no passwords and no accounts; this is <strong>not real authentication</strong>.
         The demo pregnancies are fictional, assembled from public research datasets. Do not enter real patient data.

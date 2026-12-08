@@ -197,7 +197,7 @@ frontend lint + build + smoke passed. UI run: `docs/evidence/ui_e2e_run.txt`.
 `ui_route_reacquire.png`, `ui_results_centile.png`, `ui_plane_check_pass.png`, `ui_plane_check_warn.png` (femur →
 re-acquire), `ui_low_reliability.png`, `ui_uncertainty_map.png`, `ui_ctg_page.png`, `ui_ctg_result.png`,
 `ui_health_summary_heart*.png`, `ui_screening_summary_urgent.png`, `ui_evidence.png`, `ui_evidence_routing.png`,
-`ui_report_print.png`, `ui_report_example.pdf`, `ui_results_light.png`, `ui_mobile*.png`, `ui_error_corrupted.png`,
+`ui_report_print.png`, `ui_report_example.pdf`, `ui_results_dark.png`, `ui_mobile*.png`, `ui_error_corrupted.png`,
 `swagger_docs.png`. Earlier evaluation figures: `docs/figures/heart_*.png`, `routing_confusion.png`, and the
 Phase-1 / brief-2 figures (`mask_bug_before_after.png`, `training_curves.png`, `plane_*.png`, `uncertainty_*.png`,
 `ctg_*.png`).

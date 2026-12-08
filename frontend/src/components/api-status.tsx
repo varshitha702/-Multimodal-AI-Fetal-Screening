@@ -33,16 +33,16 @@ export function ApiStatus() {
 
   return (
     <span
-      className="hidden items-center gap-2 rounded-full border px-3 py-1 text-xs sm:inline-flex"
+      className="hidden items-center gap-2 border-[1.5px] border-foreground/70 bg-card px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider sm:inline-flex"
       data-testid="api-status"
       title="FastAPI backend status"
     >
       <span
         className={cn(
           "size-2 rounded-full",
-          state === "ok" && "bg-emerald-500",
-          state === "degraded" && "bg-amber-500",
-          state === "offline" && "bg-red-500",
+          state === "ok" && "animate-beat bg-ok",
+          state === "degraded" && "bg-warn",
+          state === "offline" && "bg-alarm",
           state === "checking" && "animate-pulse bg-muted-foreground",
         )}
       />

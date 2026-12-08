@@ -71,7 +71,7 @@ export function CentileChart({ growth, hcMm }: { growth: Growth; hcMm: number })
             {k === "p97" ? "97th" : k === "p50" ? "50th" : "3rd"}
           </text>
         ))}
-        <circle cx={px} cy={py} r={7} className={growth.within_p3_p97 ? "fill-emerald-500" : "fill-amber-500"} stroke="white" strokeWidth={2} />
+        <circle cx={px} cy={py} r={7} className={growth.within_p3_p97 ? "fill-ok" : "fill-warn"} stroke="white" strokeWidth={2} />
       </svg>
       <figcaption className="mt-2 text-xs text-muted-foreground">
         Shaded band: 3rd–97th centile. Lines: 3rd, 10th, 50th, 90th, 97th centiles. {curves.reference}.

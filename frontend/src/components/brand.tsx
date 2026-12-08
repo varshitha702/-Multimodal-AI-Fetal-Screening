@@ -1,19 +1,20 @@
 import { cn } from "@/lib/utils";
 
-/** Logo mark: an ultrasound sector fan with a heart inside. */
+/** Logo mark: a heartbeat trace that draws a heart, inside a chart-paper square. */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={cn("size-7", className)} aria-hidden>
-      <defs>
-        <linearGradient id="lm" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="hsl(var(--primary))" />
-          <stop offset="1" stopColor="hsl(var(--echo))" />
-        </linearGradient>
-      </defs>
-      <path d="M16 3 L29 26 A15 15 0 0 1 3 26 Z" fill="url(#lm)" opacity="0.18" />
-      <path d="M16 3 L29 26 A15 15 0 0 1 3 26 Z" fill="none" stroke="url(#lm)" strokeWidth="1.4" />
-      <path d="M16 24.5 C10 20.5 9.2 15.6 12.4 14.4 C14.2 13.8 15.4 14.8 16 16 C16.6 14.8 17.8 13.8 19.6 14.4 C22.8 15.6 22 20.5 16 24.5 Z" fill="none" stroke="url(#lm)" strokeWidth="1.7" strokeLinejoin="round" />
-      <circle cx="16" cy="3" r="1.6" fill="hsl(var(--echo))" />
+    <svg viewBox="0 0 32 32" className={cn("size-8", className)} aria-hidden>
+      <rect x="1" y="1" width="30" height="30" rx="2" className="fill-card stroke-foreground" strokeWidth="1.6" />
+      <path d="M1 11 H31 M1 21 H31 M11 1 V31 M21 1 V31" className="stroke-[hsl(var(--grid))]" strokeWidth="0.6" opacity="0.7" />
+      <path
+        d="M3 17 H8 L10 14 L12 20 L14 9 L16 25 C 18 22 25 18 24.5 13.2 C 24 9.8 19.6 9.4 16 13.6"
+        fill="none"
+        className="stroke-foreground"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="16" cy="13.6" r="1.6" className="fill-[hsl(var(--alarm))]" />
     </svg>
   );
 }
@@ -21,10 +22,12 @@ export function LogoMark({ className }: { className?: string }) {
 export function Wordmark() {
   return (
     <span className="flex flex-col leading-none">
-      <span className="font-display text-[17px] font-semibold tracking-tight">
-        Carmenta<span className="text-primary">AI</span>
+      <span className="font-display text-[21px] font-semibold italic tracking-tight">
+        Carmenta<span className="ml-0.5 align-top font-mono text-[10px] font-bold not-italic tracking-widest text-primary">AI</span>
       </span>
-      <span className="hidden font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground sm:block">Heart &amp; Health Screening</span>
+      <span className="hidden font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground sm:block">
+        Fetal heart &amp; health chart
+      </span>
     </span>
   );
 }

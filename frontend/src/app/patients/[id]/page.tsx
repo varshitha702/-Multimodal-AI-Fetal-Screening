@@ -77,16 +77,16 @@ export default function PatientPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="readout">Pregnancy #{p.id} · report, heart first</p>
-          <h1 className="mt-1 flex flex-wrap items-center gap-2 font-display text-3xl font-semibold" data-testid="patient-name">
+          <h1 className="mt-1 flex flex-wrap items-center gap-3 font-display text-[clamp(2.2rem,5vw,4rem)] font-semibold leading-[0.95] tracking-tight" data-testid="patient-name">
             {p.display_name} {p.is_demo && <DemoTag />}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-2 font-mono text-sm text-muted-foreground">
             {p.ga_label_today ? `GA ${p.ga_label_today} today` : "Beyond 45 weeks"} · LMP {fmtDate(p.lmp)} · EDD {fmtDate(p.edd)}
           </p>
           {p.demo_note && <p className="mt-1 max-w-3xl text-xs text-muted-foreground">{p.demo_note}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2 print:hidden">
-          <LevelBadge level={data.evaluation.level} className="text-sm" />
+          <LevelBadge level={data.evaluation.level} large className="mr-2" />
           <Button onClick={newVisit} disabled={busy || !p.ga_label_today} data-testid="new-visit"><Plus /> New visit</Button>
           <Button variant="outline" asChild><Link href={`/parent/${p.id}`}><Baby /> Parent view</Link></Button>
           <Button variant="outline" onClick={() => window.print()}><Printer /> Print</Button>
@@ -95,7 +95,7 @@ export default function PatientPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.6fr]">
         <Card>
-          <CardHeader className="pb-3"><CardTitle className="text-base">Active alerts</CardTitle></CardHeader>
+          <CardHeader className="pb-3"><CardTitle>Active alerts</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <AlertList alerts={data.evaluation.alerts} token={user.token} onChange={load} />
             {data.evaluation.not_assessed.length > 0 && (
@@ -109,22 +109,22 @@ export default function PatientPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-3"><CardTitle className="text-base">Timeline</CardTitle></CardHeader>
+          <CardHeader className="pb-3"><CardTitle>Timeline</CardTitle></CardHeader>
           <CardContent><TimelineChart timeline={timeline} /></CardContent>
         </Card>
       </div>
 
       <Card>
-        <CardHeader className="pb-3"><CardTitle className="text-base">Visits</CardTitle></CardHeader>
+        <CardHeader className="pb-3"><CardTitle>Visits</CardTitle></CardHeader>
         <CardContent>
           {visits.length === 0 ? (
             <p className="text-sm text-muted-foreground">No visits yet.</p>
           ) : (
             <ol className="space-y-4" data-testid="visit-list">
               {visits.map((v) => (
-                <li key={v.id} className="rounded-lg border p-3">
+                <li key={v.id} className="border-l-[3px] border-foreground pl-4">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{fmtDate(v.visit_date)}</span>
+                    <span className="font-display text-lg font-semibold">{fmtDate(v.visit_date)}</span>
                     <span className="font-mono text-xs text-muted-foreground">GA {v.ga_label} · trimester {v.trimester}</span>
                     <Link href={`/patients/${p.id}/visit/${v.id}`} className="ml-auto text-xs text-primary hover:underline print:hidden">
                       Add results
