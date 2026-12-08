@@ -14,11 +14,11 @@ function Fail($msg) {
 
 # ---------------------------------------------------------------- 1. model files
 Step "Checking model files"
-$models = @("outputs\hc18_unet_best.pth", "outputs\plane_classifier_best.pth", "outputs\heart_unet_best.pth", "outputs\ctg_xgb.json")
+$models = @("outputs\hc18_unet_best.pth", "outputs\plane_classifier_best.pth", "outputs\heart_unet_best.pth", "outputs\ctg_xgb.json", "outputs\maternal_xgb.json")
 foreach ($m in $models) {
     if (-not (Test-Path $m)) { Fail "Missing $m. Copy the outputs folder from the original laptop (the .pth files are not in git)." }
 }
-Write-Host "  all four models present"
+Write-Host "  all five models present"
 
 # ---------------------------------------------------------------- 2. Python environment
 $VenvPy = Join-Path $Root ".venv\Scripts\python.exe"
@@ -64,9 +64,22 @@ if (-not (Test-Path "node_modules")) {
 if (-not (Test-Path ".next\BUILD_ID")) {
     Step "Building the frontend (first run only, 1-3 min)"
     & npm run build
-    if ($LASTEXITCODE -ne 0) { Pop-Location; Fail "npm run build failed" }
+    if ($LASTEXITCODE -ne 0) {
+        # The build downloads the fonts from Google Fonts; a dropped download fails it once, so retry.
+        Write-Host "  build failed, retrying once (usually a font download hiccup)" -ForegroundColor Yellow
+        & npm run build
+        if ($LASTEXITCODE -ne 0) { Pop-Location; Fail "npm run build failed (check the internet connection)" }
+    }
 }
 Pop-Location
+
+# ---------------------------------------------------------------- 3b. Demo pregnancies
+if (-not (Test-Path "data\carmentaai.db")) {
+    Step "Creating the four demo pregnancies (first run only)"
+    New-Item -ItemType Directory -Force "data" | Out-Null
+    & $VenvPy -m backend.app.db.seed --reset
+    if ($LASTEXITCODE -ne 0) { Fail "Creating the demo pregnancies failed" }
+}
 
 # ---------------------------------------------------------------- 4. Ports
 foreach ($port in 8000, 3000) {
