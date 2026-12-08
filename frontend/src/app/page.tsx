@@ -1,99 +1,83 @@
-import { ArrowRight, FileBarChart2 } from "lucide-react";
+import { ArrowRight, FileBarChart2, ScanLine } from "lucide-react";
 import Link from "next/link";
 
-import { HeroScan } from "@/components/landing/hero-scan";
-import { Datasets, Honesty, MetricsWall, Pipeline, Questions, StackMarquee, Team } from "@/components/landing/sections";
+import { Chapters } from "@/components/landing/chapters";
+import { ChartHero } from "@/components/landing/chart-hero";
+import { Datasets, Honesty, MetricsWall, Pipeline, Questions, Team } from "@/components/landing/sections";
 
 export default function Landing() {
   return (
     <>
-      {/* ---------- hero ---------- */}
-      <section className="relative overflow-hidden border-b">
-        <div className="bg-grid bg-grid-fade pointer-events-none absolute inset-0" aria-hidden />
-        <div
-          className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-primary/15 blur-[120px]"
-          aria-hidden
-        />
-        {/* decorative heartbeat trace across the hero (not data) */}
-        <svg className="pointer-events-none absolute bottom-10 left-0 h-16 w-full opacity-40" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden>
-          <path
-            d="M0 30 H340 l14 -2 l10 2 h20 l8 -22 l10 44 l9 -30 l7 8 h40 H700 l14 -2 l10 2 h20 l8 -22 l10 44 l9 -30 l7 8 h40 H1200"
-            fill="none"
-            stroke="hsl(var(--primary))"
-            strokeWidth="1.5"
-            className="animate-ecg"
-          />
-        </svg>
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 pb-24 pt-16 lg:grid-cols-[1.05fr_1fr] lg:pt-24">
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full border bg-card/60 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-              <span className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_hsl(var(--primary))]" />
-              Fetal Heart &amp; Health Screening · research prototype
-            </p>
-            <h1 className="mt-6 font-display text-5xl font-semibold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-              Measure only
+      {/* ---------- cover: the chart opens on a real heartbeat ---------- */}
+      <section className="relative overflow-hidden pb-16">
+        <div className="mx-auto max-w-7xl px-4 pt-12 lg:pt-16">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] border-foreground pb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+            <span>Fetal Heart &amp; Health Screening · research prototype</span>
+            <span className="hidden sm:inline">Chart no. 0001 · weeks 0–40 · heart first</span>
+          </div>
+          <div className="mt-8 grid items-end gap-8 lg:grid-cols-[1.35fr_1fr]">
+            <h1 className="font-display text-[clamp(3.4rem,9.5vw,8.6rem)] font-semibold leading-[0.86] tracking-[-0.035em]">
+              Forty weeks.
               <br />
-              what you can <span className="text-gradient">trust.</span>
+              <span className="italic text-primary">One heart,</span>
+              <br />
+              listened to first.
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-              CarmentaAI first identifies what an ultrasound shows. A heart view gets the fetal heart and thorax measured
-              (cardiothoracic ratio); the head is one part (circumference and centile); the CTG gives the fetal heart
-              rate; and one Fetal health summary explains it all, heart first, each value with its uncertainty.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                href="/scan"
-                className="group inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 font-medium text-primary-foreground shadow-[0_0_30px_-6px_hsl(var(--primary))] transition-transform hover:-translate-y-0.5"
-              >
-                Open the workstation <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-              </Link>
-              <Link
-                href="/evidence"
-                className="inline-flex h-11 items-center gap-2 rounded-lg border bg-card/60 px-5 font-medium transition-colors hover:border-primary/50"
-              >
-                <FileBarChart2 className="size-4" /> See the evidence
-              </Link>
+            <div className="space-y-5 lg:pb-3">
+              <p className="hand -rotate-2 text-[clamp(1.7rem,3vw,2.4rem)]">Measure only what you can trust.</p>
+              <p className="max-w-md text-lg leading-relaxed text-muted-foreground">
+                CarmentaAI is a pregnancy chart. At every visit it listens to the baby&apos;s heart first (the CTG trace,
+                a heartbeat recording, the heart on ultrasound), then the mother, then the head, and writes one
+                explained alert for the doctor and one plain sentence for the parent.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  href="/login"
+                  className="inline-flex h-12 items-center gap-2 border-[1.5px] border-foreground bg-foreground px-5 font-semibold text-background shadow-chart transition-transform hover:-translate-y-0.5"
+                >
+                  Open the pregnancy monitor <ArrowRight className="size-4" />
+                </Link>
+                <Link
+                  href="/scan"
+                  className="inline-flex h-12 items-center gap-2 border-[1.5px] border-foreground bg-card px-5 font-semibold shadow-chart transition-transform hover:-translate-y-0.5"
+                >
+                  <ScanLine className="size-4" /> Open the workstation
+                </Link>
+                <Link href="/evidence" className="inline-flex h-12 items-center gap-2 px-2 font-semibold underline decoration-primary decoration-2 underline-offset-4">
+                  <FileBarChart2 className="size-4" /> See the evidence
+                </Link>
+              </div>
             </div>
-            <dl className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t pt-6">
-              {[
-                ["0.920", "heart Dice"],
-                ["96.8 %", "heart views recognised"],
-                ["27/27", "pathological CTG"],
-              ].map(([v, l]) => (
-                <div key={l}>
-                  <dt className="readout">{l}</dt>
-                  <dd className="mt-1 font-display text-2xl font-semibold">{v}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
-          <div className="animate-float">
-            <HeroScan />
-          </div>
+        </div>
+        <div className="mx-auto mt-12 max-w-[1400px] px-0 sm:px-4">
+          <ChartHero />
         </div>
       </section>
 
-      <StackMarquee />
-      <Pipeline />
+      <Chapters />
+
+      <div className="border-y-[3px] border-foreground bg-card/60">
+        <Pipeline />
+      </div>
       <Questions />
       <MetricsWall />
       <Datasets />
       <Honesty />
       <Team />
 
-      {/* ---------- closing call to action ---------- */}
-      <section className="relative overflow-hidden border-t">
-        <div className="bg-grid bg-grid-fade pointer-events-none absolute inset-0" aria-hidden />
-        <div className="relative mx-auto flex max-w-7xl flex-col items-center px-4 py-24 text-center">
-          <p className="readout text-primary">Try it</p>
-          <h2 className="mt-3 max-w-2xl font-display text-3xl font-semibold tracking-tight sm:text-5xl">
-            Drop any fetal scan. Watch it decide: heart, head or re-acquire.
+      {/* ---------- end of chart ---------- */}
+      <section className="mx-auto max-w-7xl px-4 py-20">
+        <div className="sheet relative bg-card p-10 sm:p-14">
+          <p className="stamp absolute right-6 top-6 text-primary">Your turn</p>
+          <h2 className="max-w-3xl font-display text-[clamp(2.2rem,5vw,4rem)] font-semibold leading-[0.98] tracking-tight">
+            Drop any fetal scan. Watch it decide: <span className="italic text-primary">heart, head or re-acquire.</span>
           </h2>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/scan" className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 font-medium text-primary-foreground">
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/scan" className="inline-flex h-12 items-center gap-2 border-[1.5px] border-foreground bg-foreground px-5 font-semibold text-background shadow-chart">
               Start with an ultrasound <ArrowRight className="size-4" />
             </Link>
-            <Link href="/ctg" className="inline-flex h-11 items-center gap-2 rounded-lg border px-5 font-medium hover:border-primary/50">
+            <Link href="/ctg" className="inline-flex h-12 items-center gap-2 border-[1.5px] border-foreground bg-card px-5 font-semibold shadow-chart">
               Or the fetal heart rate (CTG)
             </Link>
           </div>
