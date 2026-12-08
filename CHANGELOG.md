@@ -33,6 +33,12 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   recall 21/23, mid-risk recall 4/21, ECE 0.118 -> 0.080. A random row split would report 0.83 (166/203
   test rows copied in training). SHAP figure `docs/paper_figures/maternal_shap.png`. Context, not a diagnosis.
   Tests K01-K08.
+- **M6a/b pregnancy timeline and alerts (#32, #33):** SQLAlchemy models (Patient = pregnancy with LMP / EDD,
+  Visit, ModuleResult, Alert) in a gitignored SQLite file; `ml/gestation.py` (EDD = LMP + 280 days, GA "w+d");
+  `ml/alerts.py` rules A1-A10 (FIGO 2015, ASE 2023, INTERGROWTH-21st, M4; trend and recording-quality rules marked
+  as design choices) with reason, next step and parent text that never names a diagnosis; four labelled demo
+  pregnancies from public-dataset results (`python -m backend.app.db.seed`). ADR-0012. Tests V01-V06, L01-L16,
+  W01-W07.
 
 ### Removed
 - **M1b acidaemia model (#28): evaluated, then cut from the product.** pH ≤ 7.05 on CTU-UHB, patient-level

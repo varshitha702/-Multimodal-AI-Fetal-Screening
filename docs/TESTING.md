@@ -22,9 +22,12 @@ Raw logs: `docs/evidence/pytest_run.txt`, `docs/evidence/frontend_smoke_run.txt`
 | Acidaemia model, cut (B01–B11) | pytest | 11 | 11 | 0 | 0 |
 | Heartbeat from a recording (M01–M10) | pytest | 12 (M03 ×3) | 12 | 0 | 0 |
 | Maternal risk classifier (K01–K08) | pytest | 8 | 8 | 0 | 0 |
+| Gestational age (V01–V06) | pytest | 9 (V05 ×4) | 9 | 0 | 0 |
+| Pregnancy alert engine (L01–L16) | pytest | 27 (L01 ×3, L04 ×4, L08 ×2, L10 ×4, L12 ×3) | 27 | 0 | 0 |
+| Pregnancy database + demo seed (W01–W07) | pytest | 7 | 7 | 0 | 0 |
 | Frontend smoke (S1–S3) | `node --test` against `next start` | 3 | 3 | 0 | 0 |
 | End-to-end UI (E01–E24) | Playwright + Chrome, live backend and GPU models | 24 | 24 | 0 | 0 |
-| **Total** | | **353** | **353** | **0** | **0** |
+| **Total** | | **396** | **396** | **0** | **0** |
 
 Feature A (standard-plane gate) added T26–T32, P01–P13 and the plane steps in E03, E04, E12 and E13;
 Feature B (TTA uncertainty) added T33–T38, Q01–Q09 and E13–E15. The Python suite is **117 passed** locally
@@ -152,6 +155,42 @@ MODEL_CARD (M2).
 | K06 | Committed split | 452 unique rows, 273 / 90 / 89, no vector in two splits |
 | K07 | Metrics file | confusion matrix sums to 89; F1 inside its CI; chosen on validation; beats majority class |
 | K08 | Naive row split | most of its test rows have a copy in training; its F1 is higher than the honest one |
+
+## Pregnancy timeline tests (run 8 Dec 2026: Python suite 369 passed)
+
+`tests/test_gestation.py`, `tests/test_alerts.py`, `tests/test_pregnancy_db.py`; ADR-0012.
+
+| ID | What | Expected |
+|---|---|---|
+| V01 | EDD from LMP and back, incl. a leap day | LMP + 280 days |
+| V02 | GA days / weeks / label | 172 days = "24+4" |
+| V03 | Date before LMP; > 45 weeks; 44+6 | refused / refused / accepted |
+| V04 | LMP or EDD only; both agreeing (±1 day); disagreeing; neither | resolved / accepted / `ValueError` / `ValueError` |
+| V05 | Trimester boundaries 13+6, 14+0, 27+6, 28+0 (×4) | 1, 2, 2, 3 |
+| V06 | Label rounds down to completed days | 6 → "0+6", 7 → "1+0" |
+| L01 | FIGO pathological / suspicious / not assessable (×3) | A1 Urgent / A2 Review / A3 Re-scan |
+| L02 | Normal CTG | no alert |
+| L03 | Recording FHR range | equals FIGO 110-160 (`ml/figo.py`) |
+| L04 | Recording FHR 109.9 / 110 / 160 / 160.1 (×4) | A4 / none / none / A4 ("confirm with a CTG") |
+| L05 | Recording with 30 % / 50 % coverage | A5 Re-scan (no rate alert) / none |
+| L06 | FHR drop of 20 bpm in 14 days; in 15 days; 19 bpm | A6 / none / none |
+| L07 | Drop to a low-coverage recording | no A6 |
+| L08 | Area ratio 0.339 / 0.34 (×2) | none / A7 (ASE 2023) |
+| L09 | Large area ratio with TTA flag; heart not found | A8 Re-scan only |
+| L10 | HC z -1.89 / -1.88 / 1.88 / 1.89 (×4) | A9 / none / none / A9 |
+| L11 | Small HC but plane not confirmed | A8 Re-scan only |
+| L12 | Maternal high / mid / low (×3) | A10 / none / none |
+| L13 | Four alerts at once | order A1 (Urgent), A7, A10 (Review), A8 (Re-scan) |
+| L14 | Missing modules; no visit | listed "not done at this visit"; "No visit recorded" |
+| L15 | Parent text of five alerts | no diagnosis or finding words; reason carries the GA |
+| L16 | History replay | earlier alert kept in history; latest visit normal → no open alert |
+| W01 | Create-all | four tables |
+| W02 | Demo seed | 4 patients, all `is_demo` with note, every result sourced "(demo)", GA consistent |
+| W03 | Demo scenarios | open alerts A: none; B: Urgent A1; C: Re-scan A5 + Review A10; D: Review A6 + A9 |
+| W04 | Seed twice; reset | idempotent; rebuilt |
+| W05 | Delete a patient | visits and alerts deleted |
+| W06 | Visit for a missing patient | `IntegrityError` (FK on) |
+| W07 | Demo D trend alert | from two recordings 7 days apart, says "design choice" |
 
 ## How to run
 
