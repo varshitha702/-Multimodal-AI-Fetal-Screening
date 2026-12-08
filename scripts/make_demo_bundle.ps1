@@ -46,8 +46,8 @@ New-Item -ItemType Directory -Force $Preg | Out-Null
 foreach ($f in @("ctg_CTU-UHB_1004_stage1.csv", "ctg_CTU-UHB_1007_stage1.csv", "heartbeat_Matonia_B1_05_60s.csv", "ATTRIBUTION.md")) {
     Copy-Item (Join-Path "frontend\public\samples" $f) (Join-Path $Preg $f)
 }
-if (-not (Test-Path "dataaw\sufhsdb1.wav")) { throw "Missing dataaw\sufhsdb1.wav" }
-Copy-Item "dataaw\sufhsdb1.wav" (Join-Path $Preg "heartsound_SUFHSDB_f1.wav")
+if (-not (Test-Path "data/raw/sufhsdb/f1.wav")) { throw "Missing data/raw/sufhsdb/f1.wav" }
+Copy-Item "data/raw/sufhsdb/f1.wav" (Join-Path $Preg "heartsound_SUFHSDB_f1.wav")
 Copy-Item "docs\demo_samples_README.txt" (Join-Path $Samples "README.txt")
 
 Write-Host "Zipping"
