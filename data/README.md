@@ -77,3 +77,9 @@ UCI Maternal Health Risk (CC BY 4.0): download
 `data/raw/maternal-risk/` (md5 `7fc69b1991ca593482f0fa6d4db2ef8b`).
 
 Inspect: `python -m ml.ctu_uhb`, `python -m ml.heartbeat_data`, `python -m ml.maternal_risk`.
+
+## Pregnancy timeline database (Brief 4)
+
+`data/carmentaai.db` (SQLite, gitignored; `CARMENTAAI_DATABASE_URL` to change). Create the labelled demo patients
+with `python -m backend.app.db.seed` (`--reset` to rebuild). Demo data only, built from the committed public-dataset
+results; no real patient data.

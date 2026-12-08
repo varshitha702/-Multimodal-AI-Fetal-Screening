@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     ctg_model_path: Path = REPO_ROOT / "outputs" / "ctg_xgb.json"
     # Fetal heart (FOCUS) two-channel U-Net; the heart endpoints return 503 if it is missing.
     heart_checkpoint_path: Path = REPO_ROOT / "outputs" / "heart_unet_best.pth"
+    # Pregnancy timeline database (Brief 4, M6). SQLite file, gitignored; tests use a temporary file.
+    database_url: str = f"sqlite:///{(REPO_ROOT / 'data' / 'carmentaai.db').as_posix()}"
+    # Maternal risk model (M4); the maternal endpoint returns 503 if it is missing.
+    maternal_model_path: Path = REPO_ROOT / "outputs" / "maternal_xgb.json"
     device: str | None = Field(default=None, description="'cuda', 'cpu' or None for automatic")
     max_upload_mb: float = 10.0
     min_image_side: int = 64
