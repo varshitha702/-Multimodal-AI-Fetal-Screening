@@ -1,0 +1,77 @@
+{
+  "note": "training records only, repeated stratified 5-fold CV x10, fixed hyper-parameters",
+  "groups": {
+    "vaginal_stage1": {
+      "n": 383,
+      "acidaemic": 25,
+      "signal_loss_pct_median": 13.0
+    },
+    "caesarean_whole_record": {
+      "n": 31,
+      "acidaemic": 8,
+      "signal_loss_pct_median": 33.5
+    },
+    "train_acidaemic": {
+      "n": 33,
+      "acidaemic": 33,
+      "signal_loss_pct_median": 24.6
+    },
+    "train_not_acidaemic": {
+      "n": 381,
+      "acidaemic": 0,
+      "signal_loss_pct_median": 13.5
+    }
+  },
+  "single_feature_auc": {
+    "all_train": {
+      "signal_loss_pct": 0.6993955301041915,
+      "figo_category_ordinal": 0.553328561202577
+    },
+    "vaginal_stage1": {
+      "signal_loss_pct": 0.661731843575419,
+      "figo_category_ordinal": 0.5703910614525141
+    }
+  },
+  "cv": {
+    "all_train_all_features": {
+      "logreg": {
+        "cv_auc_mean": 0.724790385053543,
+        "cv_auc_sd": 0.10344144745740849
+      },
+      "xgboost": {
+        "cv_auc_mean": 0.7291615402141719,
+        "cv_auc_sd": 0.10172085367130689
+      }
+    },
+    "all_train_without_signal_loss": {
+      "logreg": {
+        "cv_auc_mean": 0.6375028480291638,
+        "cv_auc_sd": 0.10983013852334284
+      },
+      "xgboost": {
+        "cv_auc_mean": 0.5919440647072226,
+        "cv_auc_sd": 0.126058180153733
+      }
+    },
+    "vaginal_stage1_all_features": {
+      "logreg": {
+        "cv_auc_mean": 0.6483630672926446,
+        "cv_auc_sd": 0.12191958677841447
+      },
+      "xgboost": {
+        "cv_auc_mean": 0.7005039123630674,
+        "cv_auc_sd": 0.12886360322305265
+      }
+    },
+    "vaginal_stage1_without_signal_loss": {
+      "logreg": {
+        "cv_auc_mean": 0.5229632237871674,
+        "cv_auc_sd": 0.12175432858436638
+      },
+      "xgboost": {
+        "cv_auc_mean": 0.4818677621283255,
+        "cv_auc_sd": 0.10193060090122466
+      }
+    }
+  }
+}

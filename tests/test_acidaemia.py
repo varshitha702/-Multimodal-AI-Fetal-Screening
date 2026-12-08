@@ -123,3 +123,15 @@ def test_b10_model_file_reproduces_logreg_scores():
     x = np.where(np.isnan(d), lr["imputer_median"], d)
     z = (x - lr["scaler_mean"]) / lr["scaler_scale"] @ np.array(lr["coef"]) + lr["intercept"]
     np.testing.assert_allclose(1 / (1 + np.exp(-z)), pred.score_logreg, rtol=1e-6)
+
+
+@pytest.mark.skipif(not (ROOT / "outputs" / "ctu_confound.json").is_file(), reason="run ml.acidaemia_confound first")
+def test_b11_confound_check_recorded():
+    """The cut decision rests on these numbers: FHR features alone are at chance in vaginal stage-1 records."""
+    c = json.loads((ROOT / "outputs" / "ctu_confound.json").read_text())
+    g = c["groups"]
+    assert g["vaginal_stage1"]["n"] + g["caesarean_whole_record"]["n"] == 414
+    assert g["vaginal_stage1"]["acidaemic"] + g["caesarean_whole_record"]["acidaemic"] == 33
+    assert g["caesarean_whole_record"]["signal_loss_pct_median"] > g["vaginal_stage1"]["signal_loss_pct_median"]
+    honest = c["cv"]["vaginal_stage1_without_signal_loss"]
+    assert max(m["cv_auc_mean"] for m in honest.values()) < 0.6
