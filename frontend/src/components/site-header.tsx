@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
+// The chart's index tabs. Labels stay stable (tests and docs refer to them).
 export const NAV = [
   { href: "/", label: "Overview", code: "00" },
   { href: "/patients", label: "Patients", code: "P" },
@@ -19,56 +20,55 @@ export const NAV = [
   { href: "/evidence", label: "Evidence", code: "04" },
 ];
 
-const LEVEL_DOT: Record<string, string> = {
-  Routine: "bg-ok",
-  "Review recommended": "bg-warn",
-  "Urgent review": "bg-alarm",
-  "Insufficient data": "bg-muted-foreground",
+const LEVEL_INK: Record<string, string> = {
+  Routine: "text-ok",
+  "Review recommended": "text-warn",
+  "Urgent review": "text-alarm",
+  "Insufficient data": "text-muted-foreground",
 };
 
-/** Session tray: what has been analysed in this session, visible from every page. */
+/** Session tray: what has been analysed in this session (workspace pages). */
 function SessionTray() {
   const { scan, ctg, summary } = useSession();
   const items = [
-    { label: scan.result?.routing.analysis_type === "head" ? "Head" : scan.result?.routing.analysis_type === "heart" ? "Heart" : "Scan", done: !!scan.result, href: "/scan" },
-    { label: "CTG", done: !!ctg.result, href: "/ctg" },
+    { label: scan.result?.routing.analysis_type === "head" ? "Head" : scan.result?.routing.analysis_type === "heart" ? "Heart" : "Scan", done: !!scan.result },
+    { label: "CTG", done: !!ctg.result },
   ];
   return (
     <Link
       href="/report"
       data-testid="session-tray"
-      className="hidden items-center gap-3 rounded-full border bg-card/60 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary/50 lg:flex"
+      className="hidden items-center gap-3 border-[1.5px] border-foreground/70 bg-card px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground transition-colors hover:border-primary lg:flex"
       title="Current session: open the Fetal health summary"
     >
       {items.map((i) => (
-        <span key={i.label} className="flex items-center gap-1.5">
-          <span className={cn("size-1.5 rounded-full", i.done ? "bg-primary shadow-[0_0_8px_hsl(var(--primary))]" : "bg-muted-foreground/40")} />
+        <span key={i.label} className={cn("flex items-center gap-1", i.done && "text-foreground")}>
+          <span aria-hidden>{i.done ? "■" : "□"}</span>
           {i.label}
         </span>
       ))}
-      <span className="h-3 w-px bg-border" />
-      <span className="flex items-center gap-1.5">
-        <span className={cn("size-1.5 rounded-full", summary ? LEVEL_DOT[summary.level] : "bg-muted-foreground/40")} />
-        {summary ? summary.level : "No report"}
-      </span>
+      <span className="h-3 w-px bg-foreground/30" />
+      <span className={cn("font-bold", summary ? LEVEL_INK[summary.level] : "")}>{summary ? summary.level : "No report"}</span>
     </Link>
   );
 }
 
-/** Demo role chip: log in / who is logged in / log out. */
+/** Demo role chip: log in / who is logged in / log out (pregnancy monitor pages). */
 function RoleChip() {
   const { user, ready, logout } = useAuth();
   if (!ready) return null;
   if (!user)
     return (
-      <Link href="/login" className="rounded-full border px-3 py-1 text-xs text-muted-foreground hover:text-foreground" data-testid="login-link">
+      <Link href="/login" className="border-[1.5px] border-foreground px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider hover:bg-foreground hover:text-background" data-testid="login-link">
         Log in
       </Link>
     );
   return (
-    <span className="flex items-center gap-2 rounded-full border px-3 py-1 text-xs" data-testid="role-chip">
-      <span className="font-mono uppercase tracking-wider text-primary">{user.role}</span>
-      <Link href="/login" onClick={logout} className="text-muted-foreground hover:text-foreground">Log out</Link>
+    <span className="flex items-center gap-2 border-[1.5px] border-foreground/70 bg-card px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider" data-testid="role-chip">
+      <span className="font-bold text-primary">{user.role}</span>
+      <Link href="/login" onClick={logout} className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+        Log out
+      </Link>
     </span>
   );
 }
@@ -77,13 +77,13 @@ export function SiteHeader() {
   const pathname = usePathname();
   const pregnancy = ["/patients", "/parent", "/login"].some((p) => pathname.startsWith(p));
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/75 backdrop-blur-xl print:hidden">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4">
-        <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="CarmentaAI home">
+    <header className="sticky top-0 z-40 border-b-[3px] border-foreground bg-background/95 backdrop-blur print:hidden">
+      <div className="mx-auto flex max-w-[1560px] items-end gap-3 px-4 pt-2">
+        <Link href="/" className="mb-2 flex shrink-0 items-center gap-2.5" aria-label="CarmentaAI home">
           <LogoMark />
           <Wordmark />
         </Link>
-        <nav className="-mx-1 flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-1 sm:ml-4" aria-label="Main">
+        <nav className="-mb-[3px] flex min-w-0 flex-1 items-end gap-1 overflow-x-auto pl-2 sm:ml-2" aria-label="Main">
           {NAV.map((l) => {
             const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
             return (
@@ -92,21 +92,20 @@ export function SiteHeader() {
                 href={l.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group relative flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm transition-colors",
-                  active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                  "group relative flex shrink-0 items-baseline gap-1.5 border-[1.5px] border-b-0 px-2.5 pb-2 pt-1.5 text-sm transition-colors",
+                  active
+                    ? "border-foreground bg-background font-semibold text-foreground after:absolute after:inset-x-0 after:-bottom-[3px] after:h-[3px] after:bg-background"
+                    : "border-transparent text-muted-foreground hover:border-foreground/30 hover:text-foreground",
                 )}
               >
-                <span className={cn("hidden font-mono text-[10px] md:inline", active ? "text-primary" : "text-muted-foreground/60")}>
-                  {l.code}
-                </span>
+                <span className={cn("hidden font-mono text-[10px] md:inline", active ? "text-primary" : "text-muted-foreground/70")}>{l.code}</span>
                 {l.label}
-                {active && <span className="absolute inset-x-2 -bottom-[13px] h-px bg-primary shadow-[0_0_10px_hsl(var(--primary))]" />}
               </Link>
             );
           })}
         </nav>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          {/* one chip at a time keeps the nav readable: the analysis session on the workspace pages, the demo role
+        <div className="mb-2 ml-auto flex shrink-0 items-center gap-2">
+          {/* one chip at a time keeps the tabs readable: the analysis session on the workspace pages, the demo role
               on the pregnancy monitor */}
           {pregnancy ? <RoleChip /> : <SessionTray />}
           <ApiStatus />

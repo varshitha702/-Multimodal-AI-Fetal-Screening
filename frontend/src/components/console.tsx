@@ -22,7 +22,7 @@ export function PageHeader({
           <p className="readout">
             <span className="text-primary">{code}</span> · {kicker}
           </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+          <h1 className="mt-2 font-display text-[clamp(2.4rem,5vw,4.2rem)] font-semibold leading-[0.95] tracking-tight">{title}</h1>
           {children && <p className="mt-2 text-muted-foreground">{children}</p>}
         </div>
         {right}
