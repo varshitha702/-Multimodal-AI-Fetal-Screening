@@ -1,0 +1,329 @@
+{
+  "data": {
+    "rows": 1014,
+    "unique_rows": 452,
+    "split_unit": "feature vector",
+    "splits": {
+      "train": {
+        "unique_rows": 273,
+        "vectors": 249,
+        "classes": {
+          "low risk": 141,
+          "mid risk": 65,
+          "high risk": 67
+        }
+      },
+      "val": {
+        "unique_rows": 90,
+        "vectors": 83,
+        "classes": {
+          "low risk": 48,
+          "mid risk": 20,
+          "high risk": 22
+        }
+      },
+      "test": {
+        "unique_rows": 89,
+        "vectors": 84,
+        "classes": {
+          "low risk": 45,
+          "mid risk": 21,
+          "high risk": 23
+        }
+      }
+    },
+    "conflicting_vectors_in_test": 5
+  },
+  "validation": [
+    {
+      "family": "logreg",
+      "params": {
+        "C": 0.01
+      },
+      "val_macro_f1": 0.4232879980911477
+    },
+    {
+      "family": "logreg",
+      "params": {
+        "C": 0.1
+      },
+      "val_macro_f1": 0.4551282051282051
+    },
+    {
+      "family": "logreg",
+      "params": {
+        "C": 1.0
+      },
+      "val_macro_f1": 0.45936549326379833
+    },
+    {
+      "family": "logreg",
+      "params": {
+        "C": 10.0
+      },
+      "val_macro_f1": 0.4730769230769231
+    },
+    {
+      "family": "xgboost",
+      "params": {
+        "max_depth": 2,
+        "n_estimators": 100
+      },
+      "val_macro_f1": 0.5442595091717899
+    },
+    {
+      "family": "xgboost",
+      "params": {
+        "max_depth": 2,
+        "n_estimators": 300
+      },
+      "val_macro_f1": 0.5651189651189651
+    },
+    {
+      "family": "xgboost",
+      "params": {
+        "max_depth": 3,
+        "n_estimators": 100
+      },
+      "val_macro_f1": 0.5442595091717899
+    },
+    {
+      "family": "xgboost",
+      "params": {
+        "max_depth": 3,
+        "n_estimators": 300
+      },
+      "val_macro_f1": 0.5819071983062809
+    },
+    {
+      "family": "xgboost",
+      "params": {
+        "max_depth": 4,
+        "n_estimators": 100
+      },
+      "val_macro_f1": 0.5401780836884081
+    },
+    {
+      "family": "xgboost",
+      "params": {
+        "max_depth": 4,
+        "n_estimators": 300
+      },
+      "val_macro_f1": 0.6088232754899421
+    }
+  ],
+  "chosen": {
+    "family": "xgboost",
+    "params": {
+      "max_depth": 4,
+      "n_estimators": 300
+    },
+    "selected_by": "validation macro-F1",
+    "temperature": 1.709323461483023
+  },
+  "test": {
+    "chosen": {
+      "macro_f1": 0.6542477523614431,
+      "macro_f1_ci95": [
+        0.5599225847534884,
+        0.748581436364382
+      ],
+      "accuracy": 0.7415730337078652,
+      "per_class": {
+        "low risk": {
+          "recall": 0.9111111111111111,
+          "recall_ci": [
+            0.7926642454730682,
+            0.9648888835177051
+          ],
+          "n": 45
+        },
+        "mid risk": {
+          "recall": 0.19047619047619047,
+          "recall_ci": [
+            0.07667564999345375,
+            0.40000564871287325
+          ],
+          "n": 21
+        },
+        "high risk": {
+          "recall": 0.9130434782608695,
+          "recall_ci": [
+            0.7320401874258483,
+            0.9758199957343082
+          ],
+          "n": 23
+        }
+      },
+      "confusion_matrix": [
+        [
+          41,
+          4,
+          0
+        ],
+        [
+          13,
+          4,
+          4
+        ],
+        [
+          2,
+          0,
+          21
+        ]
+      ],
+      "ece_uncalibrated": 0.11841264333617821,
+      "ece_temperature_scaled": 0.08019468221771585
+    },
+    "logreg": {
+      "macro_f1": 0.4894955171952362,
+      "macro_f1_ci95": [
+        0.42085409470171165,
+        0.5507552066005722
+      ],
+      "accuracy": 0.6629213483146067,
+      "per_class": {
+        "low risk": {
+          "recall": 0.9777777777777777,
+          "recall_ci": [
+            0.8843331811799517,
+            0.9960664011606768
+          ],
+          "n": 45
+        },
+        "mid risk": {
+          "recall": 0.0,
+          "recall_ci": [
+            0.0,
+            0.15463902098714374
+          ],
+          "n": 21
+        },
+        "high risk": {
+          "recall": 0.6521739130434783,
+          "recall_ci": [
+            0.4489033522338618,
+            0.8118872415619854
+          ],
+          "n": 23
+        }
+      },
+      "confusion_matrix": [
+        [
+          44,
+          0,
+          1
+        ],
+        [
+          13,
+          0,
+          8
+        ],
+        [
+          4,
+          4,
+          15
+        ]
+      ],
+      "ece_uncalibrated": 0.13398732098585323
+    },
+    "xgboost": {
+      "macro_f1": 0.6542477523614431,
+      "macro_f1_ci95": [
+        0.5599225847534884,
+        0.748581436364382
+      ],
+      "accuracy": 0.7415730337078652,
+      "per_class": {
+        "low risk": {
+          "recall": 0.9111111111111111,
+          "recall_ci": [
+            0.7926642454730682,
+            0.9648888835177051
+          ],
+          "n": 45
+        },
+        "mid risk": {
+          "recall": 0.19047619047619047,
+          "recall_ci": [
+            0.07667564999345375,
+            0.40000564871287325
+          ],
+          "n": 21
+        },
+        "high risk": {
+          "recall": 0.9130434782608695,
+          "recall_ci": [
+            0.7320401874258483,
+            0.9758199957343082
+          ],
+          "n": 23
+        }
+      },
+      "confusion_matrix": [
+        [
+          41,
+          4,
+          0
+        ],
+        [
+          13,
+          4,
+          4
+        ],
+        [
+          2,
+          0,
+          21
+        ]
+      ],
+      "ece_uncalibrated": 0.11841264333617821
+    },
+    "majority_class_macro_f1": 0.22388059701492538
+  },
+  "naive_row_split_for_comparison": {
+    "accuracy": 0.8275862068965517,
+    "macro_f1": 0.8326018387580527,
+    "test_rows_with_identical_features_in_train": 166,
+    "test_rows": 203
+  },
+  "shap_mean_abs_high_risk": {
+    "Age": 0.4980508089065552,
+    "SystolicBP": 0.5646148324012756,
+    "DiastolicBP": 0.2095681130886078,
+    "BS": 0.8912817239761353,
+    "BodyTemp": 0.6338984370231628,
+    "HeartRate": 0.30946147441864014
+  },
+  "example_explanation": {
+    "row": {
+      "Age": 40.0,
+      "SystolicBP": 140.0,
+      "DiastolicBP": 100.0,
+      "BS": 13.0,
+      "BodyTemp": 101.0,
+      "HeartRate": 66.0
+    },
+    "predicted": "high risk",
+    "top_factors_high_risk": [
+      {
+        "feature": "SystolicBP",
+        "value": 140.0,
+        "contribution": 1.9328649044036865,
+        "direction": "raises"
+      },
+      {
+        "feature": "BS",
+        "value": 13.0,
+        "contribution": 1.4967772960662842,
+        "direction": "raises"
+      },
+      {
+        "feature": "Age",
+        "value": 40.0,
+        "contribution": 0.6396169662475586,
+        "direction": "raises"
+      }
+    ]
+  }
+}

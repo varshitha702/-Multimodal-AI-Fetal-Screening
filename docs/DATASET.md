@@ -447,4 +447,4 @@ adfecgdb / B2 overlap records are the development set.
 | M2 heartbeat (sound) | SUFHSDB | Yes, window-level (alignment supported by the ±1-window shift check) | 10-s CTG averages | window-level reference |
 | M2 robustness | simfpcgdb | No accuracy number | none | simulated, no FHR in files |
 | M2 (optional) | NInFEA | Not used | Doppler images only | no numeric reference |
-| M4 maternal risk | UCI 863 | Yes, with de-duplication | low / mid / high | 55 % duplicate rows, 35 label conflicts |
+| M4 maternal risk | UCI 863 | Yes, split by feature vector (`data/splits/maternal_split.csv`) | low / mid / high | 55 % duplicate rows, 35 label conflicts; mid risk barely separable |
