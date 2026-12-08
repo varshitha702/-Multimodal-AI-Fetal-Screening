@@ -1,4 +1,4 @@
-# Model cards: FHR analysis (FIGO 2015), acidaemia (cut), FHR from a recording, fetal heart (CTR), HC18 U-Net, standard-plane gate, TTA uncertainty and CTG
+# Model cards: FHR analysis (FIGO 2015), acidaemia (cut), FHR from a recording, maternal risk, fetal heart (CTR), HC18 U-Net, standard-plane gate, TTA uncertainty and CTG
 
 # Model card: fetal heart rate analysis from a raw CTG trace (FIGO 2015; Brief 4, M1a)
 
@@ -207,6 +207,60 @@ on the development records only (no parameter changed). First-run held-out numbe
 * Few recordings (17 ECG test records, all from one Polish centre and device; SUFHSDB from one Iranian centre).
   No Doppler audio: no public dataset with a numeric reference was found (DATASET Parts 9 and 11).
 
+
+# Model card: maternal risk context (UCI Maternal Health Risk; Brief 4, M4)
+
+Owner: Pujari Varshitha. Code: `ml/maternal_model.py` (uses `ml/maternal_risk.py`). Tests K01-K08.
+**Context for the baby's risk, not a diagnosis. Academic research prototype, not a medical device.**
+
+## Data and split
+
+UCI 863 (Ahmed & Kashem 2020, CC BY 4.0): 1,014 rows, **only 452 unique**; 35 feature vectors carry two labels
+(DATASET Part 10). Split unit = feature vector (all copies and both labels of a vector in one split), 60 / 20 / 20,
+stratified by the vector's most severe label, seed 42 (`data/splits/maternal_split.csv`): train 273 / val 90 /
+test 89 unique rows (5 conflicting vectors in test, so the test set has unavoidable errors). Labels are the
+dataset's; no clinical thresholds are added.
+
+## Model (`python -m ml.maternal_model`, `outputs/maternal_metrics.json`)
+
+Logistic regression (C grid) vs XGBoost (depth 2-4 × 100/300 trees), chosen by validation macro-F1: XGBoost depth
+4, 300 trees (validation macro-F1 0.609; best logistic regression 0.473). Temperature
+scaling on validation (T = 1.71).
+
+## Held-out test (89 unique rows)
+
+| | Macro-F1 (95 % bootstrap CI) | Accuracy |
+|---|---|---|
+| **XGBoost, temperature-scaled (chosen)** | **0.65 (0.56-0.75)** | 74 % |
+| Logistic regression | 0.49 (0.42-0.55) | 66 % |
+| Majority class | 0.22 | |
+
+| Class | Recall (Wilson 95 % CI) | n |
+|---|---|---|
+| High risk | **21/23 = 91 % (73-98 %)** | 23 |
+| Mid risk | 4/21 = 19 % (8-40 %) | 21 |
+| Low risk | 41/45 = 91 % (79-96 %) | 45 |
+
+Confusion matrix (rows true low / mid / high, columns predicted): [[41, 4, 0], [13, 4, 4], [2, 0, 21]]. Mid risk is mostly predicted as low risk
+(13 of 21): the model separates high from not-high, not the middle class. Calibration (top-label ECE, 10 bins):
+0.118 before, 0.080 after temperature scaling.
+
+**Why published numbers are higher:** the same model on a random 80/20 split of all 1,014 rows scores macro-F1
+0.83 (accuracy 83 %), but 166 of its 203 test rows have an identical feature vector in training.
+
+## Explanations
+
+SHAP (TreeExplainer) for the high-risk class on the test rows, mean |SHAP|: BS 0.89, BodyTemp 0.63, SystolicBP 0.56, Age 0.50, HeartRate 0.31, DiastolicBP 0.21.
+Figure `docs/paper_figures/maternal_shap.png`. `top_factors()` gives the three features that pushed a prediction
+most, e.g. the most high-risk test row (SBP 140, BS 13, age 40): SystolicBP, BS and Age raise the high-risk score.
+
+## Limits
+
+* One source (rural Bangladesh, UCI description), small (452 unique rows), labels of unknown derivation; some
+  implausible values (heart rate 7 bpm in 2 rows) kept as published.
+* Mid-risk recall 19 %: do not show "mid risk" as reassurance. In the app the output is context beside the
+  baby's results, never an alert on its own.
+* Not validated on any other population.
 
 # Model card: fetal heart (heart and thorax segmentation, cardiothoracic ratio)
 

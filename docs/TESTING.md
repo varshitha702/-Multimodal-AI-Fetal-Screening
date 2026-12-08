@@ -21,9 +21,10 @@ Raw logs: `docs/evidence/pytest_run.txt`, `docs/evidence/frontend_smoke_run.txt`
 | FHR trace + FIGO 2015 analysis (A01–A30) | pytest | 49 (A07 ×2, A09 ×4, A15 ×5, A17 ×5, A18 ×3, A21 ×4, A22 ×3) | 49 | 0 | 0 |
 | Acidaemia model, cut (B01–B11) | pytest | 11 | 11 | 0 | 0 |
 | Heartbeat from a recording (M01–M10) | pytest | 12 (M03 ×3) | 12 | 0 | 0 |
+| Maternal risk classifier (K01–K08) | pytest | 8 | 8 | 0 | 0 |
 | Frontend smoke (S1–S3) | `node --test` against `next start` | 3 | 3 | 0 | 0 |
 | End-to-end UI (E01–E24) | Playwright + Chrome, live backend and GPU models | 24 | 24 | 0 | 0 |
-| **Total** | | **345** | **345** | **0** | **0** |
+| **Total** | | **353** | **353** | **0** | **0** |
 
 Feature A (standard-plane gate) added T26–T32, P01–P13 and the plane steps in E03, E04, E12 and E13;
 Feature B (TTA uncertainty) added T33–T38, Q01–Q09 and E13–E15. The Python suite is **117 passed** locally
@@ -138,6 +139,19 @@ MODEL_CARD (M2).
 | M08 | Unverified beats over 4 s; a doubled annotation | no reference for the window |
 | M09 | `score` on known errors | coverage 2/3, MAE 5, 50 % within ± 5, bias +5 |
 | M10 | Search band | covers < 110 and > 160 bpm (FIGO brady- / tachycardia not clipped); 10-s window |
+
+## Maternal risk tests (`tests/test_maternal_model.py`, run 8 Dec 2026: Python suite 326 passed)
+
+| ID | What | Expected |
+|---|---|---|
+| K01 | Split of synthetic data with copies and conflicting labels | copies dropped; every feature vector (both labels) in one split |
+| K02 | Split twice | identical |
+| K03 | ECE of perfect predictions; 90 % confidence at 50 % accuracy | 0; 0.4 |
+| K04 | Temperature scaling | T = 1 is identity; rows sum to 1; overconfident scores give T > 1 |
+| K05 | `top_factors` | ordered by absolute SHAP, direction raises / lowers |
+| K06 | Committed split | 452 unique rows, 273 / 90 / 89, no vector in two splits |
+| K07 | Metrics file | confusion matrix sums to 89; F1 inside its CI; chosen on validation; beats majority class |
+| K08 | Naive row split | most of its test rows have a copy in training; its F1 is higher than the honest one |
 
 ## How to run
 

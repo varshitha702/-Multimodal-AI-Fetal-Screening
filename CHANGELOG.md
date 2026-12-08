@@ -28,6 +28,11 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   "no larger than one-third of the area of the chest"). FOCUS annotations: 1 of 296 images ≥ 0.34; test set: 0 false
   flags (the one predicted value ≥ 0.34 is TTA-flagged). Diameter ratio stays information only (Sirilert 2019
   reference needs GA). CHD detection from images marked Phase-2 in docs and UI. Tests F25-F28; ADR-0010 addendum.
+- **M4 maternal risk context (#31):** `ml/maternal_model.py`, split by feature vector (452 unique rows of 1,014;
+  273 / 90 / 89). XGBoost chosen on validation, temperature-scaled: test macro-F1 0.65 (0.56-0.75), high-risk
+  recall 21/23, mid-risk recall 4/21, ECE 0.118 -> 0.080. A random row split would report 0.83 (166/203
+  test rows copied in training). SHAP figure `docs/paper_figures/maternal_shap.png`. Context, not a diagnosis.
+  Tests K01-K08.
 
 ### Removed
 - **M1b acidaemia model (#28): evaluated, then cut from the product.** pH ≤ 7.05 on CTU-UHB, patient-level
