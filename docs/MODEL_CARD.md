@@ -315,6 +315,30 @@ specific check needs view labels; Phase 2). HC18 keeps the known domain gap of t
 (58 % accepted); one early-gestation HC18 head (`019_2HC.png`, a small round skull) was routed to heart. The user
 can always override the decision.
 
+## Heart size reference (rule R3; Brief 4, #30, 8 Dec 2026)
+
+What was checked (primary text, 8 Dec 2026; leads from a Gemini Deep Research report, every quote re-read at source):
+
+| Source | What it gives | Used? |
+|---|---|---|
+| ASE 2023 fetal echocardiography guideline (Moon-Grady et al., J Am Soc Echocardiogr 36:679-723, doi:10.1016/j.echo.2023.04.014), Table 3, p. 686 | "measurement of cardiothoracic area ratio (normal <0.34)"; method (Fig. 18): inside chest area vs epicardial heart area | **Yes: R3 on the area ratio** |
+| ISUOG 2023 cardiac screening guideline (Carvalho et al., Ultrasound Obstet Gynecol 61:788-803, doi:10.1002/uog.26224) | "A normal heart is usually no larger than one-third of the area of the chest." | Supporting statement (qualitative) |
+| Sirilert et al. 2019 (J Ultrasound Med 38:999-1007, doi:10.1002/jum.14786), 683 Thai fetuses, 14-40 weeks | diameter CTR = 0.365 + 0.004 × GA weeks (SD = 0.031 + 0.001 × GA) | **No**: needs gestational age (FOCUS has none) and the abstract does not confirm the measurement matches the FOCUS minor-axis definition |
+
+Why the area limit fits our measurement: our CTAR is the ellipse-area ratio of the segmented heart and thorax. On
+the FOCUS annotations (routine screening images, FETAL_PLANES_DB) it has median 0.242 and 2.5-97.5th percentile
+0.183-0.320; **1 of 296 images is ≥ 0.34** (a validation image). On the 50 test images the model's predicted CTAR
+is ≥ 0.34 once (image 044: 0.456 vs reference 0.232, a thorax under-segmentation, Dice 0.71); that image is already
+flagged low reliability by TTA (SD 0.060 > 0.027), so R3 is not applied there and R5 asks for a re-scan instead:
+**0 false heart-size flags on the 50 test images.** No FOCUS image has a confirmed enlarged heart, so the
+sensitivity of the flag is unknown. The ellipse is an approximation of the traced area the guideline uses.
+
+Rule: area ratio ≥ 0.34 on a measurement TTA did not flag → Review recommended ("heart may be enlarged"); without
+TTA the finding says "uncertainty not checked". Tests F25-F28.
+
+**Detecting congenital heart disease (CHD) from images is Phase-2**: it needs labelled hospital data and clinical
+validation; no public labelled fetal CHD image dataset was found. The prototype checks heart size only.
+
 ## Limitations
 
 * 196 training images from one public source (two Barcelona hospitals, FETAL_PLANES_DB), one annotation team; no
@@ -669,7 +693,7 @@ heart first.
 |---|---|---|---|
 | R1 | Heart | CTG Pathological | **Urgent review** (always escalates) |
 | R2 | Heart | CTG Suspect | Review recommended |
-| R3 | Heart | CTR outside a cited reference range | Review recommended: **not active**, no reference range is established, so the CTR is reported for information only |
+| R3 | Heart | Area ratio ≥ 0.34 on a reliable measurement (ASE 2023: normal < 0.34) | Review recommended (heart may be enlarged); diameter ratio information only |
 | R4 | Heart | Heart image, but heart or thorax not found (no CTR) | Review recommended (re-acquire) |
 | R5 | Heart | TTA flags the CTR as low reliability | Review recommended (re-scan) |
 | R6 | Growth | HC below the 3rd or above the 97th INTERGROWTH-21st centile (\|z\| > 1.88) | Review recommended |
@@ -679,7 +703,7 @@ heart first.
 
 Inputs that were not provided are listed as **not assessed** in their section, never assumed normal (a heart
 image leaves the HC centile "not assessed"; a head image leaves the CTR "not assessed"); with no input at all the
-level is "Insufficient data". The CTR appears under `informational` with "reference range not established".
+level is "Insufficient data". The diameter CTR appears under `informational` ("no gestational-age-matched reference applied").
 Rules R1, R2, R6–R9 are the brief-2 rules R1–R6 renumbered; R3–R5 are new (ADR-0011).
 
 **Important limitation.** The heart dataset (FOCUS), the head datasets (HC18, FETAL_PLANES_DB) and the CTG dataset

@@ -84,13 +84,13 @@ def main() -> int:
         ctr_txt = page.get_by_test_id("metric-cardiothoracic-ratio").inner_text()
         ctr = float(re.search(r"[\d.]+", ctr_txt).group())
         assert "±" in ctr_txt and abs(ctr - ref_ctr_008) < 0.05, (ctr_txt, ref_ctr_008)
-        expect(page.get_by_test_id("reference-note")).to_contain_text("not established")
+        expect(page.get_by_test_id("reference-note")).to_contain_text("ASE 2023")
         expect(page.get_by_test_id("metric-reliability")).to_have_text("OK")
         expect(page.get_by_test_id("stage-rail").locator("li").first).to_have_attribute("data-state", "done")
         page.screenshot(path=SHOTS / "ui_heart_result.png", full_page=True)
         badge.screenshot(path=SHOTS / "ui_route_heart.png")
         checks.append(f"FOCUS test 008: routed to HEART, CTR {ctr_txt.strip()} vs reference {ref_ctr_008:.3f}, "
-                      "reliability OK, reference range 'not established'")
+                      "reliability OK, reference note cites ASE 2023 (area ratio < 0.34)")
 
         # 4. Heart uncertainty map
         page.get_by_role("button", name="Uncertainty map").click()

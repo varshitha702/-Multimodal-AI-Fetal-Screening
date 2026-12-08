@@ -23,6 +23,11 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   pregnancy (10) 2.95 bpm, 94.5 %, 90.6 %; heart sounds SUFHSDB (50) 5.28 bpm, 76.1 %, coverage 46.3 %
   (experimental). One bug (halved rate) found by a synthetic test after the first held-out run; both runs reported.
   Bland-Altman figure `docs/paper_figures/heartbeat_bland_altman.png`. Tests M01-M10.
+- **M3 heart size (#30):** rule R3 is now active on the cardiothoracic **area** ratio: ≥ 0.34 on a measurement
+  TTA did not flag → Review recommended (ASE 2023 fetal echo guideline, Table 3: "normal <0.34"; ISUOG 2023
+  "no larger than one-third of the area of the chest"). FOCUS annotations: 1 of 296 images ≥ 0.34; test set: 0 false
+  flags (the one predicted value ≥ 0.34 is TTA-flagged). Diameter ratio stays information only (Sirilert 2019
+  reference needs GA). CHD detection from images marked Phase-2 in docs and UI. Tests F25-F28; ADR-0010 addendum.
 
 ### Removed
 - **M1b acidaemia model (#28): evaluated, then cut from the product.** pH ≤ 7.05 on CTU-UHB, patient-level

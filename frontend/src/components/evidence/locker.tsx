@@ -159,7 +159,7 @@ export function EvidenceLocker() {
           <Sources files={["outputs/heart_test_metrics.json", "outputs/heart_uncertainty_metrics.json", "data/splits/focus_split.csv", "docs/MODEL_CARD.md"]} />
           <Limitation>
             CTR agreement is moderate (r 0.54) with a +0.027 bias on test that validation did not show; the worst case is a
-            thorax under-segmentation. No reference range is established, so the CTR is never labelled abnormal. 196
+            thorax under-segmentation. The diameter ratio has no gestational-age-matched reference and is reported only; heart size is judged on the area ratio (ASE 2023: normal &lt; 0.34). In the FOCUS annotations 1 of 296 images is at or above 0.34. Detecting congenital heart disease is Phase-2. 196
             training images from one source (two Barcelona hospitals).
           </Limitation>
         </section>
@@ -348,14 +348,13 @@ export function EvidenceLocker() {
         <section className="space-y-6 animate-in fade-in duration-300">
           <Claim title="The combined summary is transparent by design.">
             Rule-based, decision-level Fetal health summary, heart first (Heart → Growth → Image quality): a pathological
-            CTG always escalates; any other abnormal input gives Review recommended; the CTR is shown for information (no
-            reference range); missing inputs are listed, never assumed normal. Every rule has a unit test.
+            CTG always escalates; any other abnormal input gives Review recommended; heart size uses the area ratio (ASE 2023, normal &lt; 0.34) and the diameter ratio is shown for information; missing inputs are listed, never assumed normal. Every rule has a unit test.
           </Claim>
           <div className="grid gap-3 md:grid-cols-2">
             {[
               ["R1", "Heart: CTG Pathological", "Urgent review"],
               ["R2", "Heart: CTG Suspect", "Review recommended"],
-              ["R3", "Heart: CTR outside a cited range (not active: no reference range)", "Review recommended"],
+              ["R3", "Heart: area ratio ≥ 0.34 on a reliable measurement (ASE 2023: normal < 0.34)", "Review recommended"],
               ["R4", "Heart: heart or thorax not found on a heart image", "Review recommended"],
               ["R5", "Heart: TTA flags the CTR as low reliability", "Review recommended"],
               ["R6", "Growth: HC below the 3rd or above the 97th centile (|z| > 1.88)", "Review recommended"],

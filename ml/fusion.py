@@ -10,9 +10,13 @@ Sections and rules, in display order (most severe level wins overall):
 Heart
   R1  CTG fetal heart-rate class = Pathological        -> Urgent review   (a pathological CTG always escalates)
   R2  CTG fetal heart-rate class = Suspect             -> Review recommended
-  R3  Cardiothoracic ratio (CTR) outside a cited reference range -> Review recommended.
-      NOT ACTIVE: no accessible primary source gives a reference range for the FOCUS CTR, so the CTR is reported
-      for information and never classified ("reference range not established").
+  R3  Cardiothoracic AREA ratio >= 0.34 on a reliable measurement -> Review recommended (heart may be enlarged).
+      ASE 2023 fetal echocardiography guideline (Moon-Grady et al., J Am Soc Echocardiogr 36:679-723, Table 3,
+      p. 686): "measurement of cardiothoracic area ratio (normal <0.34)"; ISUOG 2023 (Carvalho et al., Ultrasound
+      Obstet Gynecol 61:788-803): "A normal heart is usually no larger than one-third of the area of the chest."
+      Not applied when TTA flags the measurement (R5 asks for a re-scan instead). The DIAMETER ratio (FOCUS CTR)
+      stays information only: its published reference (Sirilert et al. 2019) depends on gestational age and its
+      measurement method is not confirmed to match the FOCUS minor-axis definition.
   R4  Heart image, but the heart or thorax could not be found (no CTR) -> Review recommended (re-acquire)
   R5  CTR flagged low reliability by TTA               -> Review recommended (re-scan)
 Growth
@@ -32,12 +36,14 @@ from dataclasses import dataclass, field
 LEVELS = ["Routine", "Review recommended", "Urgent review"]
 SECTIONS = ["Heart", "Growth", "Image quality"]
 Z_P3_P97 = 1.88       # INTERGROWTH-21st: 3rd / 97th centile = mean -/+ 1.88 SD (Papageorghiou et al., 2014)
-RULES_VERSION = "fetal-health-rules-2"
+RULES_VERSION = "fetal-health-rules-3"
+# ASE 2023, Table 3 p. 686: "measurement of cardiothoracic area ratio (normal <0.34)"
+CTAR_NORMAL_BELOW = 0.34
 RULES = [
     "R1 Heart: CTG fetal heart-rate class Pathological -> Urgent review (a pathological CTG always escalates)",
     "R2 Heart: CTG fetal heart-rate class Suspect -> Review recommended",
-    "R3 Heart: CTR outside a cited reference range -> Review recommended. NOT ACTIVE: no reference range is "
-    "established for this ratio, so the CTR is reported for information only",
+    "R3 Heart: cardiothoracic area ratio >= 0.34 (ASE 2023: normal < 0.34) on a reliable measurement -> Review "
+    "recommended (heart may be enlarged); the diameter ratio is reported for information only",
     "R4 Heart: heart image but heart or thorax not found (no CTR) -> Review recommended (re-acquire)",
     "R5 Heart: CTR flagged low reliability by TTA -> Review recommended (re-scan)",
     "R6 Growth: HC below the 3rd or above the 97th INTERGROWTH-21st centile (|z| > 1.88) -> Review recommended",
@@ -49,8 +55,9 @@ CAVEATS = [
     "The heart (FOCUS), head (HC18, FETAL_PLANES_DB) and CTG (UCI Cardiotocography) models were trained on different "
     "patients; there is no paired data, so these fusion rules are illustrative and the combined level is not "
     "calibrated. Learned fusion and its calibration are Phase-2 work requiring paired clinical data.",
-    "The cardiothoracic ratio has no reference range in this prototype; it is shown for information and does not "
-    "change the level.",
+    "Heart size uses the cardiothoracic area ratio against the ASE 2023 limit (normal < 0.34); the diameter ratio "
+    "has no gestational-age-matched reference here and is shown for information. Detecting congenital heart "
+    "disease from images is Phase-2 (needs hospital data and clinical validation).",
     "Academic research prototype, not a medical device; not for clinical decisions.",
 ]
 
@@ -133,7 +140,7 @@ def summarize(s: ScreeningInput) -> ScreeningSummary:
                        "Normal": ("Routine", "R9")}[s.ctg_class]
         found.append(Driver("Fetal heart rate (CTG)", f"{s.ctg_class}{p}", level, rule, "Heart"))
 
-    # ---------------- Heart: ultrasound CTR (R3 inactive, R4, R5) ----------------
+    # ---------------- Heart: ultrasound CTR (R3 area ratio, R4, R5) ----------------
     if not heart_image:
         missing["Heart"].append("Heart ultrasound (no four-chamber image analysed)")
     elif not s.heart_detected or s.ctr is None:
@@ -141,9 +148,20 @@ def summarize(s: ScreeningInput) -> ScreeningSummary:
                             "Review recommended", "R4", "Heart"))
     else:
         sd = f" ± {s.ctr_sd:.3f}" if s.ctr_sd is not None else ""
-        area = f", area ratio {s.ctar:.3f}" if s.ctar is not None else ""
-        info["Heart"].append(f"Cardiothoracic ratio {s.ctr:.3f}{sd}{area}: reference range not established, "
-                             "so not classified (R3 not active)")
+        info["Heart"].append(f"Cardiothoracic diameter ratio {s.ctr:.3f}{sd}: no gestational-age-matched reference "
+                             "applied, so not classified")
+        if s.ctar is None:
+            missing["Heart"].append("Heart size (area ratio not measured)")
+        elif s.heart_low_reliability:
+            info["Heart"].append(f"Area ratio {s.ctar:.3f}: not classified because the measurement is unreliable (R5)")
+        else:
+            checked = "" if s.heart_low_reliability is False else "; uncertainty not checked"
+            if s.ctar >= CTAR_NORMAL_BELOW:
+                found.append(Driver("Heart size", f"Area ratio {s.ctar:.3f} at or above 0.34 (ASE 2023: normal "
+                                    f"< 0.34); heart may be enlarged{checked}", "Review recommended", "R3", "Heart"))
+            else:
+                found.append(Driver("Heart size", f"Area ratio {s.ctar:.3f} below 0.34 (ASE 2023 normal){checked}",
+                                    "Routine", "R9", "Heart"))
         if s.heart_low_reliability is None:
             missing["Heart"].append("Heart measurement uncertainty (TTA not run)")
         elif s.heart_low_reliability:

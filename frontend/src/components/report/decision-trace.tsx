@@ -77,7 +77,7 @@ function SectionBoard() {
           icon: HeartPulse,
           label: "Heart ultrasound (CTR)",
           value: h?.ctr != null ? h.ctr.toFixed(3) : h ? "no CTR" : "—",
-          sub: h?.ctr != null ? `± ${h.uncertainty?.ctr_sd?.toFixed(3) ?? "—"} · reference range not established` : h ? "heart or thorax not found" : noUs || "the image was not a heart view",
+          sub: h?.ctr != null ? `± ${h.uncertainty?.ctr_sd?.toFixed(3) ?? "—"} · area ratio ${h.ctar?.toFixed(3) ?? "—"} (normal < 0.34, ASE 2023)` : h ? "heart or thorax not found" : noUs || "the image was not a heart view",
           tone: h ? (h.ctr === null ? "warn" : "") : "",
           href: "/scan",
         },
