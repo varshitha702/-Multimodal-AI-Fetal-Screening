@@ -496,7 +496,8 @@ def test_T47_heart_predict_contract(heart_client):
     body = r.json()
     assert body["image_width"] == 320 and body["image_height"] == 240
     assert body["ctr_source"] == "single_pass" and body["uncertainty"] is None
-    assert "not established" in body["reference_range"] and "minor axis" in body["ctr_definition"]
+    assert "ASE 2023" in body["reference_range"] and "0.34" in body["reference_range"]
+    assert "minor axis" in body["ctr_definition"] and "Phase-2" in body["reference_range"]
     assert body["ctr"] is None or 0 < body["ctr"] < 2
     if body["ctr"] is None:  # random weights: no made-up ratio, and the reason is given
         assert any("detected" in f for f in body["flags"])

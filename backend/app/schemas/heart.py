@@ -9,8 +9,10 @@ from backend.app.schemas.prediction import DISCLAIMER, PlaneCheck, PredictionRes
 
 CTR_DEFINITION = ("Cardiothoracic diameter ratio as defined by the FOCUS dataset: minor axis of the ellipse fitted to "
                   "the heart / minor axis of the ellipse fitted to the thorax (four-chamber view).")
-REFERENCE_NOTE = ("Reference range not established in this prototype: no accessible primary source gives a normal "
-                  "range for this ratio, so the value is reported for information only and never labelled abnormal.")
+REFERENCE_NOTE = ("Diameter ratio: no gestational-age-matched reference applied, reported for information only. "
+                  "Area ratio: ASE 2023 fetal echocardiography guideline (Moon-Grady et al., J Am Soc Echocardiogr "
+                  "36:679-723, Table 3) gives normal < 0.34; >= 0.34 on a reliable measurement -> review recommended "
+                  "(rule R3). Detecting congenital heart disease from images is Phase-2.")
 
 
 class StructureEllipse(BaseModel):
