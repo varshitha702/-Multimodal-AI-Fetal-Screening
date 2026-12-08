@@ -23,7 +23,7 @@ const STAGES = [
     icon: HeartPulse,
     title: "Heart",
     tag: "Two-channel U-Net · FOCUS",
-    body: "Heart and thorax are segmented together, ellipses are fitted to both, and the cardiothoracic ratio is their minor-axis ratio, exactly as the FOCUS dataset defines it. No reference range is invented: the ratio is reported, not labelled.",
+    body: "Heart and thorax are segmented together, ellipses are fitted to both, and the cardiothoracic ratio is their minor-axis ratio, exactly as the FOCUS dataset defines it. Heart size is judged on the area ratio against the ASE 2023 guideline (normal < 0.34); the diameter ratio is reported, not labelled.",
     metric: "0.920",
     metricLabel: "heart Dice (thorax 0.948) · P_CTR 91.1 % on the official test set",
   },
@@ -291,7 +291,7 @@ export function Datasets() {
 
 const NOT_CLAIMED = [
   ["Clinical validation", "Trained and tested on public research datasets only. Not a medical device."],
-  ["A CTR reference range", "No accessible primary source gives a normal range for this ratio: the CTR is reported, never labelled abnormal."],
+  ["Detecting heart disease", "Congenital heart disease detection from images is Phase-2: it needs hospital data and clinical validation. Only heart size (area ratio vs ASE 2023) is checked."],
   ["Four-chamber specificity", "FETAL_PLANES_DB labels only \"thorax\", so another thorax view can reach the heart pipeline."],
   ["Plane gate everywhere", "Accepts only 60.3 % of HC18 images (31.5 % of early-gestation heads): different machines, earlier pregnancies."],
   ["A calibrated combined risk", "Heart, head and CTG data come from different patients, so the summary is rule-based and illustrative."],

@@ -28,7 +28,12 @@ export function HeartMetrics({ h }: { h: HeartPrediction }) {
           hint={h.ctr === null ? "heart or thorax not found" : h.ctr_source === "tta_mean" ? "TTA mean ± SD (8 passes)" : "single pass"}
           highlight
         />
-        <MetricCard label="Area ratio" value={h.ctar !== null ? h.ctar.toFixed(3) : "—"} hint="heart / thorax ellipse area" />
+        <MetricCard
+          label="Area ratio"
+          value={h.ctar !== null ? h.ctar.toFixed(3) : "—"}
+          hint={h.ctar !== null && h.ctar >= 0.34 ? "at or above 0.34: review recommended (ASE 2023 normal < 0.34)" : "heart / thorax area · normal < 0.34 (ASE 2023)"}
+          tone={h.ctar !== null && h.ctar >= 0.34 ? "warn" : undefined}
+        />
         {u ? (
           <MetricCard
             label="Reliability"
