@@ -224,7 +224,7 @@ one. Each test has normal, boundary and negative inputs; model-missing cases ret
 ```powershell
 python -m pytest -v                     # all Python tests (T + U)
 python -m pytest tests/backend -v       # API tests only
-cd frontend; npm run build; npm run test:smoke
+cd frontend; npm run build; npm run test:smoke   # SMOKE_PORT=3177 if port 3123 is busy
 # E2E (backend on :8000 and `next start` on :3000 running):
 python scripts/ui_e2e.py
 ```
@@ -491,7 +491,7 @@ samples (FOCUS test 008 and 044, HC18 794, a FETAL_PLANES_DB test femur) and HC1
 | E03 | FOCUS test 008 → route badge HEART; CTR 0.461 ± 0.005 vs reference 0.435 (asserted within 0.05); reliability OK; reference note cites ASE 2023 (area ratio < 0.34) | Pass (rerun 8 Dec 2026) |
 | E04 | Heart viewport switches to the TTA uncertainty map | Pass |
 | E05 | Print report for the heart result (heart section, CTR) renders (screenshot + PDF) | Pass |
-| E06 | Dark console theme by default; light theme toggles and back | Pass |
+| E06 | Light chart-paper theme by default; dark (night shift) toggles and back | Pass |
 | E07 | FOCUS test 044 (worst CTR error of the test set) → heart route, "Low: re-scan" flag shown | Pass |
 | E08 | `006_HC.png` → route RE-ACQUIRE; "Analyse as head" measures HC 67.3 mm vs reference 67.84 mm (within 5 mm), plane warning kept ("Measured anyway") | Pass |
 | E09 | Corrupted upload shows the API's 400 message | Pass |
@@ -521,7 +521,7 @@ data by `scripts/make_web_samples.py` (`frontend/public/samples/ATTRIBUTION.md`)
 | ID | Case | Result |
 |---|---|---|
 | E25 | `/patients` without login → `/login` (demo roles, "not real authentication"); doctor login → dashboard, role chip | Pass |
-| E26 | Dashboard order B (Urgent), C, D (Review), A (no open alert); "Demo data" tags; active-alerts panel with patient names | Pass |
+| E26 | Dashboard order B (Urgent), C, D (Review), A (no open alert); handwritten "demo data" tags; active-alerts panel with patient names | Pass |
 | E27 | Demo D timeline: FHR, area ratio, CTR, HC centile and maternal panels with cited bands (FIGO 2015, ASE 2023, INTERGROWTH-21st); A6 trend and A9 alerts; table view | Pass |
 | E28 | New visit, step 1: sample CTU-UHB 1007 → FIGO pathological; FHR plot with baseline and 110–160 band; reasons; not assessed | Pass |
 | E29 | Step 2: sample Matonia B1-05 abdominal ECG (60 s) → FHR 143 bpm (asserted 110–160) | Pass |
