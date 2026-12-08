@@ -1,5 +1,5 @@
 E25 PASS  login: protected page redirects to login (demo roles, 'not real authentication'); doctor login
-E26 PASS  dashboard: B (Urgent), C, D (Review), A (no alert); 'Demo data' tags; active alerts panel
+E26 PASS  dashboard: B (Urgent), C, D (Review), A (no alert); 'demo data' tags; active alerts panel
 E27 PASS  Demo D timeline: FHR / area ratio / CTR / HC centile / maternal panels with cited bands; A6 trend and A9 small-head alerts; table view
 E28 PASS  new visit step 1 (heart first): CTU-UHB 1007 trace -> FIGO pathological, FHR plot with baseline and 110-160 band, reasons, not-assessed list
 E29 PASS  step 2: Matonia B1-05 abdominal ECG (60 s) -> FHR 143 bpm with window coverage

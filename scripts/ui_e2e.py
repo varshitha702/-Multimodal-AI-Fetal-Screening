@@ -109,13 +109,13 @@ def main() -> int:
         checks.append("print report for the heart result renders (screenshot + PDF)")
 
         # 6. Theme
+        expect(page.locator("html")).not_to_have_class(re.compile("dark"))
+        page.get_by_role("button", name="Toggle light/dark theme").click()
         expect(page.locator("html")).to_have_class(re.compile("dark"))
+        page.screenshot(path=SHOTS / "ui_results_dark.png", full_page=True)
         page.get_by_role("button", name="Toggle light/dark theme").click()
         expect(page.locator("html")).not_to_have_class(re.compile("dark"))
-        page.screenshot(path=SHOTS / "ui_results_light.png", full_page=True)
-        page.get_by_role("button", name="Toggle light/dark theme").click()
-        expect(page.locator("html")).to_have_class(re.compile("dark"))
-        checks.append("dark console theme by default; light theme toggles and back")
+        checks.append("light chart-paper theme by default; dark (night shift) toggles and back")
 
         # 7. Hardest heart case: FOCUS test 044 -> low reliability flag
         demo(page, "FOCUS test 044")

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { after, before, test } from "node:test";
 
-const PORT = 3123;
+const PORT = Number(process.env.SMOKE_PORT ?? 3123); // override if 3123 is busy
 const BASE = `http://127.0.0.1:${PORT}`;
 let server;
 

@@ -3,7 +3,7 @@ E02 PASS  ultrasound workstation: empty state, Detect/Heart/Head choice, 5 datas
 E03 PASS  FOCUS test 008: routed to HEART, CTR 0.461 ± 0.005 vs reference 0.435, reliability OK, reference note cites ASE 2023 (area ratio < 0.34)
 E04 PASS  heart viewport switches to the TTA uncertainty map
 E05 PASS  print report for the heart result renders (screenshot + PDF)
-E06 PASS  dark console theme by default; light theme toggles and back
+E06 PASS  light chart-paper theme by default; dark (night shift) toggles and back
 E07 PASS  FOCUS test 044 (worst test case): heart route, 'Low: re-scan' flag shown
 E08 PASS  006_HC.png: routed to RE-ACQUIRE; 'Analyse as head' measures HC 67.3 mm (reference 67.84 mm) with the plane warning kept
 E09 PASS  corrupted upload shows the API's 400 message

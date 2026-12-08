@@ -59,12 +59,12 @@ def main() -> int:
         rows = page.get_by_test_id("patient-row")
         expect(rows).to_have_count(4)
         names = [rows.nth(i).inner_text() for i in range(4)]
-        assert [n.split("\n")[0][:6] for n in names] == ["Demo B", "Demo C", "Demo D", "Demo A"], names
+        assert [re.search(r"Demo [A-D]", n).group(0) for n in names] == ["Demo B", "Demo C", "Demo D", "Demo A"], names
         expect(rows.nth(0)).to_contain_text("Urgent")
         expect(rows.nth(3)).to_contain_text("No open alert")
-        expect(page.get_by_text("Demo data").first).to_be_visible()
+        expect(page.get_by_text("demo data", exact=True).first).to_be_visible()
         page.screenshot(path=SHOTS / "ui_pregnancy_dashboard.png", full_page=True)
-        checks.append("dashboard: B (Urgent), C, D (Review), A (no alert); 'Demo data' tags; active alerts panel")
+        checks.append("dashboard: B (Urgent), C, D (Review), A (no alert); 'demo data' tags; active alerts panel")
 
         # E27 patient timeline (Demo D): five series heart first, FHR fall and small head flagged
         rows.nth(2).click()
