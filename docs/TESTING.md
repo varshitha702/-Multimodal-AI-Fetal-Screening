@@ -19,9 +19,10 @@ Raw logs: `docs/evidence/pytest_run.txt`, `docs/evidence/frontend_smoke_run.txt`
 | INTERGROWTH-21st verification (G01–G08) | pytest | 14 (incl. all 189 published table cells) | 14 | 0 | 0 |
 | Brief-4 dataset helpers (D01–D12) | pytest | 21 (D06 ×2, D10 ×7, D12 ×3 inputs) | 21 | 0 | 0 |
 | FHR trace + FIGO 2015 analysis (A01–A30) | pytest | 49 (A07 ×2, A09 ×4, A15 ×5, A17 ×5, A18 ×3, A21 ×4, A22 ×3) | 49 | 0 | 0 |
+| Acidaemia model, cut (B01–B11) | pytest | 11 | 11 | 0 | 0 |
 | Frontend smoke (S1–S3) | `node --test` against `next start` | 3 | 3 | 0 | 0 |
 | End-to-end UI (E01–E24) | Playwright + Chrome, live backend and GPU models | 24 | 24 | 0 | 0 |
-| **Total** | | **316** | **316** | **0** | **0** |
+| **Total** | | **327** | **327** | **0** | **0** |
 
 Feature A (standard-plane gate) added T26–T32, P01–P13 and the plane steps in E03, E04, E12 and E13;
 Feature B (TTA uncertainty) added T33–T38, Q01–Q09 and E13–E15. The Python suite is **117 passed** locally
@@ -98,6 +99,26 @@ events). Thresholds are FIGO 2015 (Ayres-de-Campos et al., Int J Gynaecol Obstet
 | A28 | Every FIGO constant | equals the quoted value |
 | A29 | Two decelerations that do not quite return to baseline | two events, not one prolonged |
 | A30 | Pathological trace that is also tachycardic | category pathological, reasons list both |
+
+## Acidaemia model tests (`tests/test_acidaemia.py`, run 8 Dec 2026: Python suite 300 passed)
+
+B01-B06 use synthetic inputs (run in CI); B07-B11 check the committed split and the outputs of
+`ml.train_acidaemia` / `ml.acidaemia_confound` (skipped when `outputs/` is absent). The model is cut from the
+product (MODEL_CARD M1b); these tests keep the negative result reproducible.
+
+| ID | What | Expected |
+|---|---|---|
+| B01 | Outcome threshold | pH ≤ 7.05 (Chudáček 2014); 7.05 → 1, 7.051 → 0 |
+| B02 | Split of 552 with 44 positives | deterministic, disjoint, test 138 with 11 positives, folds 0-4 with 6-7 positives |
+| B03 | Wilson CI for 6/11 and 0/10 | 0.280-0.787; lower bound 0 |
+| B04 | Youden threshold, sensitivity / specificity on separable data | threshold between classes; 1.0 / 1.0 |
+| B05 | Calibration of perfect and constant-0.5 predictions | Brier 0 and 0.25 |
+| B06 | Dataset row choice and per-hour rates | stage 1 when present, else whole record; 6 accelerations in 30 min → 12 / h |
+| B07 | Committed split | 552 unique records; test 138/11, train 414/33; equals a rebuild |
+| B08 | Test predictions file | only test records, 138 rows |
+| B09 | Metrics file | counts add up; AUC inside its CI; selection on training CV |
+| B10 | Exported logistic-regression parameters | reproduce the saved test scores without sklearn |
+| B11 | Confound check | FHR features alone (recordings with a second stage, no signal loss) CV AUC < 0.6 |
 
 ## How to run
 
