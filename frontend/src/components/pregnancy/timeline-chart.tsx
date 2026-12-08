@@ -36,15 +36,15 @@ function Panel({ s, todayWeeks }: { s: Series; todayWeeks: number | null }) {
   const path = (pts: SeriesPoint[]) => pts.map((p, i) => `${i ? "L" : "M"}${gx(p.ga_weeks).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
   const last = s.points.at(-1);
   return (
-    <figure className="rounded-lg border bg-card/50 p-3" data-testid={`series-${s.key}`}>
+    <figure className="border-[1.5px] border-foreground/25 bg-card p-3" data-testid={`series-${s.key}`}>
       <figcaption className="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-        <span className="text-sm font-medium">{s.label}</span>
+        <span className="font-display text-base font-semibold">{s.label}</span>
         <span className="text-xs text-muted-foreground">{s.reference}</span>
       </figcaption>
       {s.points.length === 0 ? (
         <p className="py-6 text-center text-xs text-muted-foreground">Not measured yet</p>
       ) : (
-        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img"
+        <svg viewBox={`0 0 ${W} ${H}`} className="chart-paper h-auto w-full" role="img"
           aria-label={`${s.label}: ${s.points.map((p) => `${fmt(s, p.value)} at ${p.ga_weeks.toFixed(1)} weeks`).join("; ")}`}>
           {s.band && (
             <rect x={PAD.l} width={W - PAD.l - PAD.r} y={y(Math.min(s.band[1], hi))}

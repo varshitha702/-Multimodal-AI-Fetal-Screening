@@ -85,8 +85,9 @@ function FileField({ id, accept, file, onFile, samples }: {
 function Stored({ r }: { r: ModuleResult | undefined }) {
   if (!r) return null;
   return (
-    <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm" data-testid={`stored-${r.module}`}>
-      <p className="flex items-center gap-1.5 font-medium"><Check className="size-4 text-primary" /> Stored for this visit</p>
+    <div className="relative border-[1.5px] border-dashed border-primary/70 bg-accent/30 p-3 text-sm" data-testid={`stored-${r.module}`}>
+      <p className="flex items-center gap-1.5 font-semibold"><Check className="size-4 text-primary" /> Stored for this visit</p>
+      <span className="hand absolute -top-4 right-3 rotate-3 text-xl">filed ✓</span>
       <p className="mt-1 text-muted-foreground">{resultText(r)}</p>
       {r.source && <p className="mt-0.5 font-mono text-[11px] text-muted-foreground/70">{r.source}</p>}
     </div>
@@ -336,7 +337,9 @@ export default function VisitPage() {
       </Link>
       <div>
         <p className="readout">Visit {fmtDate(visit.visit_date)} · GA {visit.ga_label}</p>
-        <h1 className="mt-1 font-display text-3xl font-semibold">New visit, heart first</h1>
+        <h1 className="mt-1 font-display text-[clamp(2.4rem,5.5vw,4.4rem)] font-semibold leading-[0.92] tracking-tight">
+          New visit, <span className="italic text-primary">heart first.</span>
+        </h1>
       </div>
       <ol className="grid grid-cols-3 gap-1.5 sm:grid-cols-6" data-testid="visit-steps">
         {STEPS.map((s, i) => {
@@ -344,8 +347,8 @@ export default function VisitPage() {
           return (
             <li key={s.key}>
               <button onClick={() => go(i)} aria-current={i === step ? "step" : undefined}
-                className={cn("w-full rounded-md border px-2 py-1.5 text-left text-xs transition-colors",
-                  i === step ? "border-primary bg-primary/10" : "hover:bg-accent/40")}>
+                className={cn("w-full border-[1.5px] px-2 py-2 text-left text-xs transition-colors",
+                  i === step ? "border-foreground bg-foreground text-background" : "border-foreground/30 bg-card hover:border-foreground")}>
                 <span className="font-mono text-[10px] text-muted-foreground">{i + 1}</span>{" "}
                 {done && <Check className="inline size-3 text-primary" aria-label="done" />} {s.title}
               </button>
@@ -355,7 +358,7 @@ export default function VisitPage() {
       </ol>
       <Card>
         <CardHeader>
-          <CardTitle data-testid="step-title">{step + 1}. {cur.title}</CardTitle>
+          <CardTitle data-testid="step-title" className="text-2xl">{step + 1}. {cur.title}</CardTitle>
           <CardDescription>{cur.hint}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

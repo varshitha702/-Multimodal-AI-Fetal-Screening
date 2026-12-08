@@ -36,7 +36,7 @@ export default function ParentPage() {
         <>
           <div>
             <p className="readout">Your pregnancy</p>
-            <h1 className="mt-1 font-display text-3xl font-semibold" data-testid="parent-name">{data.display_name}</h1>
+            <h1 className="mt-1 font-display text-[clamp(2.6rem,7vw,4.4rem)] font-semibold italic leading-[0.95] tracking-tight" data-testid="parent-name">{data.display_name}</h1>
             <p className="mt-2 text-muted-foreground">
               {data.ga_label_today ? `You are ${data.ga_label_today.replace("+", " weeks and ")} days pregnant` : "Your pregnancy record"}
               {data.trimester ? ` (trimester ${data.trimester})` : ""}. Due date: {fmtDate(data.edd)}.

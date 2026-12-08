@@ -43,7 +43,7 @@ function NewPatient({ token, onCreated }: { token: string; onCreated: () => void
       </Button>
     );
   return (
-    <form onSubmit={submit} className="grid gap-3 rounded-lg border p-4 sm:grid-cols-[1.5fr_auto_1fr_auto]" data-testid="new-patient-form">
+    <form onSubmit={submit} className="grid gap-3 border-[1.5px] border-dashed border-foreground/60 bg-card p-4 sm:grid-cols-[1.5fr_auto_1fr_auto]" data-testid="new-patient-form">
       <div className="space-y-1">
         <Label htmlFor="pname">Name (no real patients)</Label>
         <Input id="pname" required value={name} onChange={(e) => setName(e.target.value)} />
@@ -94,14 +94,14 @@ export default function PatientsPage() {
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="readout">Doctor dashboard</p>
-          <h1 className="mt-1 font-display text-3xl font-semibold">Pregnancies</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Most urgent first: Urgent, then Review, then Re-scan, then no open alert.</p>
+          <p className="readout">Doctor dashboard · the ward board</p>
+          <h1 className="mt-1 font-display text-[clamp(2.8rem,6vw,5rem)] font-semibold leading-[0.9] tracking-tight">Pregnancies</h1>
+          <p className="hand mt-2 -rotate-1 text-2xl">most urgent first: Urgent → Review → Re-scan → none</p>
         </div>
         <NewPatient token={user.token} onCreated={load} />
       </div>
       {error && <p className="text-sm text-alarm" role="alert">{error}</p>}
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
         <Card>
           <CardContent className="p-0">
             {!patients ? (
@@ -111,17 +111,19 @@ export default function PatientsPage() {
                 No pregnancies yet. Create one, or load the demo data: <code>python -m backend.app.db.seed</code>.
               </p>
             ) : (
-              <ul className="divide-y" data-testid="patient-list">
+              <ul className="divide-y-[1.5px] divide-foreground/20" data-testid="patient-list">
                 {patients.map((p) => (
                   <li key={p.id}>
-                    <Link href={`/patients/${p.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/40" data-testid="patient-row">
+                    <Link href={`/patients/${p.id}`} className="group flex items-center gap-4 px-4 py-4 transition-colors hover:bg-accent/40" data-testid="patient-row">
+                      <span className="w-10 shrink-0 font-mono text-2xl font-semibold text-muted-foreground/70 group-hover:text-primary">
+                        {String(p.id).padStart(2, "0")}
+                      </span>
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium">{p.display_name}</span>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <span className="font-display text-xl font-semibold leading-tight">{p.display_name}</span>
                           {p.is_demo && <DemoTag />}
-                          <span className="font-mono text-[11px] text-muted-foreground">#{p.id}</span>
                         </div>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
+                        <p className="mt-1 font-mono text-[11px] text-muted-foreground">
                           {p.ga_label_today ? `GA ${p.ga_label_today} today` : "Pregnancy over (beyond 45 weeks)"} · EDD {fmtDate(p.edd)} ·{" "}
                           {p.visits} visit{p.visits === 1 ? "" : "s"}
                           {p.last_visit_date && `, last ${fmtDate(p.last_visit_date)}`}
@@ -141,7 +143,7 @@ export default function PatientsPage() {
         </Card>
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Active alerts (all patients)</CardTitle>
+            <CardTitle>Active alerts <span className="font-sans text-sm font-normal text-muted-foreground">(all patients)</span></CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <AlertList

@@ -45,7 +45,7 @@ export function AlertList({
     <ul className="space-y-2" data-testid="alert-list">
       {error && <li className="text-sm text-alarm" role="alert">{error}</li>}
       {alerts.map((a) => (
-        <li key={a.id} className="rounded-lg border bg-card/60 p-3" data-testid={`alert-${a.rule}`}>
+        <li key={a.id} className="border-[1.5px] border-foreground/30 bg-card p-3" data-testid={`alert-${a.rule}`}>
           <div className="flex flex-wrap items-center gap-2">
             <LevelBadge level={a.level} />
             <span className="font-mono text-xs text-muted-foreground">
