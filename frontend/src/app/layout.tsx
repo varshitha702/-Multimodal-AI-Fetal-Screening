@@ -6,6 +6,7 @@ import { LogoMark, Wordmark } from "@/components/brand";
 import { SiteHeader } from "@/components/site-header";
 import { API_URL } from "@/lib/api";
 import { ThemeProvider } from "@/components/theme-provider";
+import { AuthProvider } from "@/lib/auth";
 import { SessionProvider } from "@/lib/session";
 
 import "./globals.css";
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" suppressHydrationWarning className={`${sans.variable} ${display.variable} ${mono.variable}`}>
       <body className="min-h-screen font-sans">
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
+          <AuthProvider>
           <SessionProvider>
             <SiteHeader />
             <div
@@ -52,6 +54,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <div className="space-y-2">
                   <p className="readout">Workspace</p>
                   <ul className="space-y-1 text-muted-foreground">
+                    <li><Link className="hover:text-foreground" href="/patients">Pregnancy monitor (doctor)</Link></li>
+                    <li><Link className="hover:text-foreground" href="/login">Log in (demo roles)</Link></li>
                     <li><Link className="hover:text-foreground" href="/scan">Ultrasound: heart or head</Link></li>
                     <li><Link className="hover:text-foreground" href="/ctg">Fetal heart rate (CTG)</Link></li>
                     <li><Link className="hover:text-foreground" href="/report">Fetal health summary</Link></li>
@@ -68,6 +72,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               </div>
             </footer>
           </SessionProvider>
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>
