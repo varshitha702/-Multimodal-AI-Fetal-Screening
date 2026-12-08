@@ -372,6 +372,7 @@ def test_t77_parent_view_is_plain_and_scoped(seeded):
     assert v.status_code == 200
     j = v.json()
     assert j["messages"] and all(not BANNED.search(m) for m in j["messages"])
+    assert j["display_name"] == "Demo B"                                 # the doctor's scenario label is cut
     assert "today" in j["messages"][0]                                   # Urgent template first
     assert [x["checks"] for x in j["visits"]][-1] == ["heart-rate tracing"]
     assert not any(k in j for k in ("alerts", "results", "reason"))
