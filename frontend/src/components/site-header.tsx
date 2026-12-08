@@ -83,7 +83,7 @@ export function SiteHeader() {
           <LogoMark />
           <Wordmark />
         </Link>
-        <nav className="-mb-[3px] flex min-w-0 flex-1 items-end gap-1 overflow-x-auto pl-2 sm:ml-2" aria-label="Main">
+        <nav className="-mb-[3px] flex min-w-0 flex-1 items-end gap-1 overflow-x-auto overflow-y-hidden pl-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:ml-2" aria-label="Main">
           {NAV.map((l) => {
             const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
             return (
