@@ -1,7 +1,7 @@
-"""Tests for the rule-based Fetal health summary (ml/fusion.py): every rule R1-R9 and the edge cases (F01-F24)."""
+"""Tests for the rule-based Fetal health summary (ml/fusion.py): every rule R1-R9 and the edge cases (F01-F28)."""
 import pytest
 
-from ml.fusion import CAVEATS, RULES, SECTIONS, ScreeningInput, summarize
+from ml.fusion import CAVEATS, CTAR_NORMAL_BELOW, RULES, SECTIONS, ScreeningInput, summarize
 
 HEAD_NORMAL = dict(analysis_type="head", plane_status="pass", hc_z_score=0.3, hc_centile=61.8, low_reliability=False,
                    ctg_class="Normal", ctg_probability=0.98)
@@ -83,10 +83,11 @@ def test_F12_unavailable_plane_check_is_not_assessed():
     assert "Standard-plane check" in s.not_assessed
 
 
-def test_F13_caveats_state_different_patients_and_no_ctr_range():
+def test_F13_caveats_state_different_patients_ctr_reference_and_chd_phase2():
     c = summarize(ScreeningInput(**HEART_NORMAL)).caveats
     assert any("different patients" in x and "FOCUS" in x for x in c)
-    assert any("no reference range" in x for x in c)
+    assert any("ASE 2023" in x and "0.34" in x for x in c)
+    assert any("congenital heart disease" in x and "Phase-2" in x for x in c)
     assert CAVEATS == c
 
 
@@ -98,13 +99,13 @@ def test_F14_unknown_values_rejected():
 
 # ---------------------------------------------------------------- heart first (brief 3)
 
-def test_F15_heart_image_routine_reports_ctr_as_information_only():
+def test_F15_heart_image_routine_diameter_ratio_information_only():
     s = summarize(ScreeningInput(**HEART_NORMAL))
     assert s.level == "Routine" and s.drivers == []
     assert len(s.informational) == 1 and "0.440 ± 0.010" in s.informational[0]
-    assert "reference range not established" in s.informational[0]
-    assert {d.input for d in s.unremarkable} == {"Fetal heart rate (CTG)", "Heart measurement reliability",
-                                                 "Ultrasound view"}
+    assert "not classified" in s.informational[0]
+    assert {d.input for d in s.unremarkable} == {"Fetal heart rate (CTG)", "Heart size",
+                                                 "Heart measurement reliability", "Ultrasound view"}
 
 
 @pytest.mark.parametrize("ctr", [0.2, 0.44, 0.75])
@@ -154,6 +155,35 @@ def test_F23_heart_image_without_tta_lists_uncertainty_as_not_assessed():
     assert "Heart measurement uncertainty (TTA not run)" in s.not_assessed
 
 
-def test_F24_nine_rules_documented_and_r3_marked_inactive():
+def test_F24_nine_rules_documented_and_r3_cites_ase():
     assert len(RULES) == 9 and [r.split()[0] for r in RULES] == [f"R{i}" for i in range(1, 10)]
-    assert "NOT ACTIVE" in RULES[2]
+    assert "area ratio" in RULES[2] and "ASE 2023" in RULES[2] and "0.34" in RULES[2]
+
+
+# ---------------------------------------------------------------- R3 heart size (brief 4, #30)
+
+def test_F25_ctar_threshold_is_ase_2023():
+    # Moon-Grady et al., J Am Soc Echocardiogr 2023, Table 3: "cardiothoracic area ratio (normal <0.34)"
+    assert CTAR_NORMAL_BELOW == 0.34
+
+
+@pytest.mark.parametrize(("ctar", "level"), [(0.339, "Routine"), (0.34, "Review recommended"),
+                                             (0.45, "Review recommended")])
+def test_F26_R3_area_ratio_on_reliable_measurement(ctar, level):
+    s = summarize(ScreeningInput(**{**HEART_NORMAL, "ctar": ctar}))
+    assert s.level == level
+    if level != "Routine":
+        assert s.drivers[0].rule == "R3" and "ASE 2023" in s.drivers[0].finding
+
+
+def test_F27_R3_not_applied_when_measurement_unreliable():
+    s = summarize(ScreeningInput(**{**HEART_NORMAL, "ctar": 0.46, "heart_low_reliability": True}))
+    assert [d.rule for d in s.drivers] == ["R5"]
+    assert any("unreliable" in i for i in s.informational)
+
+
+def test_F28_R3_without_tta_says_uncertainty_not_checked():
+    s = summarize(ScreeningInput(**{**HEART_NORMAL, "ctar": 0.40, "heart_low_reliability": None}))
+    assert s.drivers[0].rule == "R3" and "uncertainty not checked" in s.drivers[0].finding
+    s2 = summarize(ScreeningInput(**{**HEART_NORMAL, "ctar": None}))
+    assert "Heart size (area ratio not measured)" in s2.not_assessed
