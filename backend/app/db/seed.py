@@ -25,9 +25,10 @@ import pandas as pd
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from backend.app.db.alert_sync import to_alert_input
 from backend.app.db.models import Alert, ModuleResult, Patient, Visit, utcnow
 from backend.app.db.session import get_engine
-from ml.alerts import ModuleData, VisitData, evaluate_each_visit
+from ml.alerts import evaluate_each_visit
 from ml.gestation import edd_from_lmp, ga_days
 from ml.intergrowth import assess_hc
 
@@ -129,22 +130,6 @@ def demo_patients() -> list[tuple[str, int, list[DemoVisit]]]:
             DemoVisit(35, 3, {"heartbeat": heartbeat("03"), "head_us": head_us(35 + 3 / 7, -2.3)}),
         ]),
     ]
-
-
-AD_FIELDS = set(ModuleData.__dataclass_fields__)
-
-
-def to_alert_input(visits: list[Visit]) -> list[VisitData]:
-    out = []
-    for v in visits:
-        res = {}
-        for r in v.results:
-            d = {k: getattr(r, k) for k in AD_FIELDS if hasattr(r, k) and getattr(r, k) is not None}
-            if r.module == "heart_us":
-                d["heart_found"] = r.ctr is not None
-            res[r.module] = ModuleData(**d)
-        out.append(VisitData(v.visit_date, v.ga_days, res, v.id))
-    return out
 
 
 def store_alerts(s: Session, patient: Patient) -> None:
